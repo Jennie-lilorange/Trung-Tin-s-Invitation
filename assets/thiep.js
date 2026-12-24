@@ -219,9 +219,8 @@ function open() {
   if (done) return; S.skip?.(); done = true; drag = false; $('#open').disabled = true; if (!touched) { touched = true; music.start(); }
   run('t', -1, 620, both, () => { cover.classList.add('go'); run('burst', 1, 1150, k => k, ask); });
 }
-// Trình duyệt chặn tiếng cho tới khi khách chạm vào trang, nên nhạc lên ngay ở lần chạm đầu tiên, chưa cần kéo tua.
-// Điện thoại chỉ cho phát tiếng khi nhấc ngón tay, nên lúc đó mở khoá thêm lần nữa.
-const wake = e => { if (!touched && !e.target.closest?.('#music, #thu')) { touched = true; music.start(); } if (!music.on) return; if (music.timer) music.ctx?.resume(); if (tube.state === 'san' && !tube.playing && !music.timer) tube.play(); if (music.el?.paused) music.el.play().catch(() => {}); };
+// Nhạc lên lúc gạt tua xong. Điện thoại chỉ cho phát tiếng khi nhấc ngón tay, nên lúc đó mở khoá thêm lần nữa.
+const wake = () => { if (!music.on) return; if (music.timer) music.ctx?.resume(); if (tube.state === 'san' && !tube.playing && !music.timer) tube.play(); if (music.el?.paused) music.el.play().catch(() => {}); };
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, wake, { passive: true, capture: true }));
 grab.onpointerdown = e => { if (done || S.load < 1) return; drag = true; x0 = e.clientX; grab.setPointerCapture(e.pointerId); };
 grab.onpointermove = e => { if (!drag) return; S.t = Math.max(-1, Math.min(1, 1 + (e.clientX - x0) / Math.min(innerWidth, 700) * 4)); if (S.t < -.35) open(); };
