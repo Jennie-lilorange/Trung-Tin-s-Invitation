@@ -12,7 +12,7 @@ document.body.classList.add('luc-' + phase);
 const guest = new URLSearchParams(location.search).get('name')?.trim().slice(0, 80) || '', named = !!guest;
 if (named) $('#guest').textContent = /gia đình/i.test(guest.normalize('NFC')) ? guest : `Gia đình và ${guest}`;
 const guestName = guest || $('#guest').textContent;
-if (phase === 'nay') { $('#hello').textContent = 'Hôm nay nè!'; $('#invite').textContent = `Tín chờ bạn ở sân trường Khu E, ${C.time}.`; $('#go').hidden = false; }
+if (phase === 'nay') { $('#hello').textContent = 'Hôm nay nè!'; $('#invite').textContent = `Tín chờ bạn ở sân trường ThuDuc Campus (Hutech E).`; $('#go').hidden = false; }
 if (phase === 'sau') { $('#hello').textContent = 'Cảm ơn'; $('#invite').textContent = 'đã góp vui trong ngày tốt nghiệp của Huỳnh Trung Tín'; $('#phead').textContent = 'Ngày hôm đó'; C.photos = [...(C.afterPhotos || []), ...C.photos]; }
 { const tips = (C.guide || []).filter(g => g.text || g.phone); $('#guide').hidden = !tips.length || phase === 'sau'; tips.forEach(g => { const d = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = g.title; p.textContent = g.text || ''; d.append(h, p); if (g.phone) d.append(Object.assign(document.createElement('a'), { href: 'tel:' + g.phone.replace(/[^+\d]/g, ''), textContent: g.phone })); $('#tips').append(d); }); }
 $('#passname').textContent = guestName; if (guestName.length > 14) $('#passname').classList.add('long');
@@ -25,7 +25,7 @@ const utc = t => new Date(t).toISOString().replace(/[-:]|\.\d+/g, '');
 $('#gcal').href = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Lễ tốt nghiệp Huỳnh Trung Tín', dates: `${utc(C.start)}/${utc(C.end)}`, location: C.place });
 $('#map').innerHTML = inClaude
   ? '<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pin" x1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#6f9bff"/><stop offset="1" stop-color="#0a1a7a"/></linearGradient></defs><g fill="none" stroke="#1440ff" stroke-width="2"><ellipse cx="200" cy="318" rx="40" ry="13"/><ellipse cx="200" cy="318" rx="95" ry="32"/><ellipse cx="200" cy="318" rx="165" ry="56"/><ellipse cx="200" cy="318" rx="250" ry="86"/></g><path d="M200 318C140 232 108 190 108 142a92 92 0 0 1 184 0c0 48-32 90-92 176Zm0-138a40 40 0 1 0 0-80 40 40 0 0 0 0 80Z" fill="url(#pin)"/></svg>'
-  : `<iframe src="${C.map}" loading="lazy" allowfullscreen title="Bản đồ Hutech Khu E" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  : `<iframe src="${C.map}" loading="lazy" allowfullscreen title="Bản đồ ThuDuc Campus (Hutech E)" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
 const album = phase === 'sau' && /^https:\/\//.test(C.albumLink || '');
 if (album) { $('#album').href = C.albumLink; $('#album').hidden = false; }
 if (C.photos.length || album) {
@@ -227,7 +227,7 @@ $('#keep').onclick = async e => {
   const y0 = 1240; x.save(); x.shadowColor = '#0b2fa8aa'; x.shadowBlur = 70; x.shadowOffsetY = 34; x.beginPath(); x.roundRect(80, y0, 920, 540, 40); x.fillStyle = grad(80, y0, 1000, y0 + 540, [0, '#5c97ff'], [.55, '#1440ff'], [1, '#0b2fd6']); x.fill(); x.restore();
   x.save(); x.beginPath(); x.roundRect(80, y0, 920, 540, 40); x.clip(); x.fillStyle = grad(80, y0, 1000, y0 + 400, [.3, '#8ff3ff00'], [.42, '#8ff3ff66'], [.5, '#ffffff99'], [.57, '#ff9df055'], [.7, '#a7b4ff00']); x.fillRect(80, y0, 920, 540); x.restore();
   type('Lễ tốt nghiệp', 130, y0 + 80, 36, 800, 'normal', '#fff'); type('2027', 950, y0 + 80, 36, 800, 'normal', '#fff', 'right'); type('Khách mời', 130, y0 + 210, 32, 600, 'normal', '#fff'); type(guestName, 130, y0 + 320, 120, 900, 'condensed', '#fff', 'left', 820);
-  type('24.01.2027', 130, y0 + 440, 36, 700, 'normal', '#fff'); type(C.time, 130, y0 + 488, 36, 700, 'normal', '#fff'); type('Sân trường Khu E', 950, y0 + 440, 36, 700, 'normal', '#fff', 'right'); type('Hutech', 950, y0 + 488, 36, 700, 'normal', '#fff', 'right');
+  type('24.01.2027', 130, y0 + 440, 36, 700, 'normal', '#fff'); type(C.time, 130, y0 + 488, 36, 700, 'normal', '#fff'); type('ThuDuc Campus', 950, y0 + 440, 36, 700, 'normal', '#fff', 'right'); type('(Hutech E)', 950, y0 + 488, 36, 700, 'normal', '#fff', 'right');
   photo = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); $('#png').src = c.toDataURL('image/jpeg', .92);
   const file = new File([photo], 'the-khach-moi.jpg', { type: 'image/jpeg' }); $('#share').hidden = inClaude || !navigator.canShare?.({ files: [file] }); $('#share').onclick = () => navigator.share({ files: [file] }).catch(() => {});
   $('#shot').showModal(); btn.disabled = false;
