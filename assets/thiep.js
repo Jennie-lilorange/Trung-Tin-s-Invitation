@@ -8,12 +8,14 @@ document.querySelectorAll('[data-c]').forEach(e => { e.textContent = C[e.dataset
 // Ba giai đoạn: trước ngày lễ, đúng ngày lễ, sau ngày lễ. Thêm #homnay hoặc #saule vào cuối link để xem thử.
 const vnDay = t => new Date(new Date(t).getTime() + 7 * 36e5).toISOString().slice(0, 10), phase = location.hash === '#homnay' ? 'nay' : location.hash === '#saule' ? 'sau' : Date.now() > new Date(C.end) ? 'sau' : vnDay(Date.now()) === vnDay(C.start) ? 'nay' : 'truoc';
 document.body.classList.add('luc-' + phase);
-const guest = new URLSearchParams(location.search).get('name'); if (guest?.trim()) $('#guest').textContent = guest.trim().slice(0, 80);
-const named = !!guest?.trim();
+// Lời mời luôn để Gia đình trước: ?name=Thuỳ Dương thành "Gia đình và Thuỳ Dương". Mũ, thẻ và các ô tên chỉ dùng tên khách.
+const guest = new URLSearchParams(location.search).get('name')?.trim().slice(0, 80) || '', named = !!guest;
+if (named) $('#guest').textContent = /gia đình/i.test(guest.normalize('NFC')) ? guest : `Gia đình và ${guest}`;
+const guestName = guest || $('#guest').textContent;
 if (phase === 'nay') { $('#hello').textContent = 'Hôm nay nè!'; $('#invite').textContent = `Tín chờ bạn ở sân trường Khu E, ${C.time}.`; $('#go').hidden = false; }
 if (phase === 'sau') { $('#hello').textContent = 'Cảm ơn'; $('#invite').textContent = 'đã góp vui trong ngày tốt nghiệp của Huỳnh Trung Tín'; $('#phead').textContent = 'Ngày hôm đó'; C.photos = [...(C.afterPhotos || []), ...C.photos]; }
 { const tips = (C.guide || []).filter(g => g.text || g.phone); $('#guide').hidden = !tips.length || phase === 'sau'; tips.forEach(g => { const d = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = g.title; p.textContent = g.text || ''; d.append(h, p); if (g.phone) d.append(Object.assign(document.createElement('a'), { href: 'tel:' + g.phone.replace(/[^+\d]/g, ''), textContent: g.phone })); $('#tips').append(d); }); }
-$('#passname').textContent = $('#guest').textContent; if ($('#guest').textContent.length > 14) $('#passname').classList.add('long');
+$('#passname').textContent = guestName; if (guestName.length > 14) $('#passname').classList.add('long');
 if ($('#guest').textContent.length > 14) $('#guest').classList.add('long');
 // Lời mời: từng chữ sáng dần theo tay cuộn.
 C.letter.forEach(t => { const p = document.createElement('p'); t.split(' ').forEach(w => { const s = document.createElement('span'); s.textContent = w; p.append(s, ' '); }); $('#letter').append(p); });
@@ -96,7 +98,7 @@ $('#music').onclick = () => music.on ? music.stop() : music.start();
 const cover = $('#cover'), grab = $('#grab');
 let done = false, drag = false, x0 = 0;
 try {
-  S = window.makeCap(); S.engrave(named ? $('#guest').textContent : 'Trung Tín'); document.fonts?.load('900 100px Archivo', 'Tín').then(() => S.engrave(named ? $('#guest').textContent : 'Trung Tín'), () => {}); document.body.classList.add('solid');
+  S = window.makeCap(); S.engrave(guest || 'Trung Tín'); document.fonts?.load('900 100px Archivo', 'Tín').then(() => S.engrave(guest || 'Trung Tín'), () => {}); document.body.classList.add('solid');
   const relay = () => { if (!done || cover.hidden) S.layout(); };
   relay(); document.fonts?.ready.then(() => setTimeout(relay, 60)); document.fonts?.addEventListener?.('loadingdone', () => setTimeout(relay, 60)); addEventListener('resize', () => setTimeout(relay, 60));
   document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { S.look(b.dataset.look); document.querySelectorAll('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b)); }; });
@@ -171,7 +173,7 @@ const link = (async () => {
     watch: (cb, bad) => db.collection('wishes').orderBy('time', 'desc').limit(300).onSnapshot(q => cb(q.docs.map(d => d.data())), bad) };
 })();
 const stamp = () => new Date().toISOString(), keepName = v => { try { localStorage.tenKhach = v; } catch { /* trình duyệt chặn */ } }, names = ['#who', '#jname', '#rname'];
-{ let known = named ? $('#guest').textContent : ''; try { known ||= localStorage.tenKhach || ''; } catch { /* trình duyệt chặn */ } names.forEach(n => { $(n).value = known.slice(0, $(n).maxLength); }); }
+{ let known = guest; try { known ||= localStorage.tenKhach || ''; } catch { /* trình duyệt chặn */ } names.forEach(n => { $(n).value = known.slice(0, $(n).maxLength); }); }
 const sending = async (btns, note, job) => { btns.forEach(b => { b.disabled = true; }); note('Đang gửi...', true); try { const st = await link; if (!st) throw new Error('chưa nối được nơi lưu, bạn thử lại sau nha'); await job(st); } catch (x) { note(`Chưa gửi được: ${x.message || x}`); } btns.forEach(b => { b.disabled = false; }); };
 let wishes = [];
 $('#form').onsubmit = e => {
@@ -224,7 +226,7 @@ $('#keep').onclick = async e => {
   if (S.snap) x.drawImage(S.snap(1080, 760), 0, 560);
   const y0 = 1240; x.save(); x.shadowColor = '#0b2fa8aa'; x.shadowBlur = 70; x.shadowOffsetY = 34; x.beginPath(); x.roundRect(80, y0, 920, 540, 40); x.fillStyle = grad(80, y0, 1000, y0 + 540, [0, '#5c97ff'], [.55, '#1440ff'], [1, '#0b2fd6']); x.fill(); x.restore();
   x.save(); x.beginPath(); x.roundRect(80, y0, 920, 540, 40); x.clip(); x.fillStyle = grad(80, y0, 1000, y0 + 400, [.3, '#8ff3ff00'], [.42, '#8ff3ff66'], [.5, '#ffffff99'], [.57, '#ff9df055'], [.7, '#a7b4ff00']); x.fillRect(80, y0, 920, 540); x.restore();
-  type('Lễ tốt nghiệp', 130, y0 + 80, 36, 800, 'normal', '#fff'); type('2027', 950, y0 + 80, 36, 800, 'normal', '#fff', 'right'); type('Khách mời', 130, y0 + 210, 32, 600, 'normal', '#fff'); type($('#guest').textContent, 130, y0 + 320, 120, 900, 'condensed', '#fff', 'left', 820);
+  type('Lễ tốt nghiệp', 130, y0 + 80, 36, 800, 'normal', '#fff'); type('2027', 950, y0 + 80, 36, 800, 'normal', '#fff', 'right'); type('Khách mời', 130, y0 + 210, 32, 600, 'normal', '#fff'); type(guestName, 130, y0 + 320, 120, 900, 'condensed', '#fff', 'left', 820);
   type('24.01.2027', 130, y0 + 440, 36, 700, 'normal', '#fff'); type(C.time, 130, y0 + 488, 36, 700, 'normal', '#fff'); type('Sân trường Khu E', 950, y0 + 440, 36, 700, 'normal', '#fff', 'right'); type('Hutech', 950, y0 + 488, 36, 700, 'normal', '#fff', 'right');
   photo = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); $('#png').src = c.toDataURL('image/jpeg', .92);
   const file = new File([photo], 'the-khach-moi.jpg', { type: 'image/jpeg' }); $('#share').hidden = inClaude || !navigator.canShare?.({ files: [file] }); $('#share').onclick = () => navigator.share({ files: [file] }).catch(() => {});

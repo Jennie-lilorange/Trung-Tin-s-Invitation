@@ -7,8 +7,8 @@ window.THIEP = {
 
   // Lời mời, mỗi dòng là một đoạn.
   letter: [
-    'Một chặng đường vừa khép lại, một hành trình mới sắp bắt đầu. Cảm ơn mọi người đã luôn đồng hành và tiếp thêm động lực cho Tín suốt thời gian qua.',
-    'Sự có mặt của mọi người sẽ làm ngày vui này trọn vẹn hơn. Hẹn gặp ở sân trường nha!'
+    'Một hành trình khép lại cũng là lúc mở ra những chặng đường mới đầy hứa hẹn. Mình thật sự trân trọng và biết ơn vì luôn có mọi người bên cạnh, đồng hành và tiếp thêm động lực trong suốt thời gian qua.',
+    'Sẽ thật tuyệt vời nếu ngày đặc biệt này có sự góp mặt của tất cả mọi người. Hẹn gặp mọi người tại sân trường nhé! ♡'
   ],
 
   // Ảnh của Tín: chép ảnh vào thư mục assets rồi ghi tên vào đây, ví dụ
