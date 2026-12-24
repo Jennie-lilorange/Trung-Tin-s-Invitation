@@ -20,8 +20,12 @@ window.THIEP = {
 
   // Ảnh mặc áo tốt nghiệp (mục "bản chính thức"): chép ảnh vào thư mục assets rồi ghi tên vào đây, ví dụ
   // photos: ['assets/ao-1.jpg', 'assets/ao-2.jpg']
-  // Để trống thì mục này tự ẩn.
+  // Để trống thì mục này hiện tạm các ảnh ở photosTam; cả hai đều trống thì tự ẩn.
   photos: [],
+  photosTam: [
+    { src: 'assets/tin-5.jpg', alt: 'Tín ngồi gác chân lên lan can ngắm hoàng hôn' },
+    { src: 'assets/tin-4.jpg', alt: 'Tín đeo kính râm ngồi ghế giữa vườn hoa' }
+  ],
 
   // Sau ngày lễ, thiệp tự đổi thành trang cảm ơn. Ảnh chụp trong ngày lễ để ở đây.
   afterPhotos: [],

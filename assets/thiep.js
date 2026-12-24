@@ -48,6 +48,9 @@ $('#chan').hidden = !C.portraits?.length;
 });
 const album = phase === 'sau' && /^https:\/\//.test(C.albumLink || '');
 if (album) { $('#album').href = C.albumLink; $('#album').hidden = false; }
+// Chưa có ảnh mặc áo tốt nghiệp thì để ảnh tạm, kèm tiêu đề nói rõ là tạm.
+const tam = phase !== 'sau' && !C.photos.length && C.photosTam?.length ? C.photosTam : null;
+if (tam) { $('#phead').textContent = 'Áo tốt nghiệp đang ủi, xem đỡ nha'; $('#photos').hidden = false; tam.forEach(p => $('#roll').append(Object.assign(new Image(), { src: p.src, alt: p.alt }))); }
 if (C.photos.length || album) {
   $('#photos').hidden = false;
   C.photos.forEach((src, i) => $('#roll').append(Object.assign(new Image(), { src, alt: `Ảnh tốt nghiệp của Trung Tín ${i + 1}` })));
