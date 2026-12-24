@@ -42,11 +42,12 @@ window.makeCap = () => {
   // Tên khách khắc trên mặt mũ, uốn theo độ cong của mặt mũ.
   const ink = document.createElement('canvas'); ink.width = 1024; ink.height = 256; const inkMap = new T.CanvasTexture(ink); inkMap.colorSpace = T.SRGBColorSpace; inkMap.anisotropy = 8;
   const tagGeo = new T.PlaneGeometry(1.5, .375, 40, 12); tagGeo.rotateX(-Math.PI / 2); { const a = tagGeo.attributes.position, r = Math.SQRT1_2; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i) - .43, u = (x - z) * r, w = (x + z) * r; a.setXYZ(i, x, .049 - .13 * u * u * w * w - .02 * (u * u + w * w), z); } tagGeo.computeVertexNormals(); }
-  const etched = new T.Mesh(tagGeo, new T.MeshPhysicalMaterial({ map: inkMap, transparent: true, roughness: .35, metalness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); etched.rotation.y = -Math.PI / 4; board.add(etched);
-  function engrave(name) {
-    const c = ink.getContext('2d'); c.clearRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; let px = 190; const font = () => { c.font = `900 ${px}px Archivo, Arial, sans-serif`; if ('fontStretch' in c) c.fontStretch = 'condensed'; }; font(); const text = name.toUpperCase();
-    while (px > 54 && c.measureText(text).width > 960) { px -= 6; font(); }
-    c.fillStyle = '#ffffff'; c.fillText(text, 515, 143); c.fillStyle = '#0a2fd0'; c.fillText(text, 512, 138); inkMap.needsUpdate = true;
+  const etched = new T.Mesh(tagGeo, new T.MeshPhysicalMaterial({ map: inkMap, transparent: true, roughness: .6, metalness: 0, envMapIntensity: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); etched.rotation.y = -Math.PI / 4; board.add(etched);
+  function engrave(name, nick = '') {
+    const c = ink.getContext('2d'); c.clearRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; 
+    const row = (text, px, y) => { const font = () => { c.font = `900 condensed ${px}px Archivo, Arial, sans-serif`; }; font(); while (px > 40 && c.measureText(text).width > 960) { px -= 4; font(); } c.fillStyle = '#ffffff'; c.fillText(text, 515, y + 4); c.fillStyle = '#03125e'; c.fillText(text, 512, y); };
+    if (nick) { row(name.toUpperCase(), 138, 84); row(nick.toUpperCase(), 92, 198); } else row(name.toUpperCase(), 190, 138);
+    inkMap.needsUpdate = true;
   }
 
   // Tua mũ
@@ -154,15 +155,19 @@ window.makeCap = () => {
     truc: () => group(mk(new T.BoxGeometry(.2, .2, .2), pearl), ...[[gloss, 0, 0], [chrome, 0, -Math.PI / 2], [sky, Math.PI / 2, 0]].flatMap(([m, rx, rz]) => { const d = new T.Vector3(0, 1, 0).applyEuler(new T.Euler(rx, 0, rz)); return [mk(new T.CylinderGeometry(.035, .035, .6, 16), m, d.x * .38, d.y * .38, d.z * .38, rx, 0, rz), mk(new T.ConeGeometry(.12, .28, 28), m, d.x * .78, d.y * .78, d.z * .78, rx, 0, rz)]; })),
     khung: () => { const e = .42, out = []; for (const a of [-e, e]) for (const b of [-e, e]) { out.push(mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, 0, b), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, 0, a, b, 0, 0, Math.PI / 2), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, b, 0, Math.PI / 2)); for (const c of [-e, e]) out.push(mk(new T.BoxGeometry(.11, .11, .11), pearl, a, b, c)); } out.push(mk(new T.SphereGeometry(.24, 32, 22), gloss)); return group(...out); }
   };
+  const desk = window.makeDesk(T, { mk, group, glyph, chrome, dark, pearl, gloss, sky, silver }); scene.add(desk.rig); Object.assign(make, desk.app, { butve: desk.pen, ngoibut: desk.tool.ngoibut, chu: desk.tool.chu, chuot: desk.mouse });
   // [loại, ngang, dọc, sâu, cỡ, xoay x, xoay y, xoay z]; ngang và dọc tính theo nửa khung hình, riêng cho điện thoại và máy tính
   const SETS = {
-    cover: { m: [['bang', -.52, -.68, 1.6, .46, .3, .5, .5], ['sao', .9, .37, 1, .13, 0, .3, .1], ['saoxanh', -.93, .36, 1, .09, 0, .5, 0], ['bong', .86, -.3, 1.4, .34, 0, 0, 0], ['loxo', .8, -.68, .9, .32, .5, .2, .7], ['contro', .26, -.74, 1.9, .32, .1, -.4, .1], ['vong', -.9, -.02, 1.3, .2, .8, .5, 0], ['truc', .9, .04, 1.2, .2, .4, .7, 0], ['khung', -.86, -.36, 1, .22, .5, .6, .1]],
-      d: [['bang', -.6, -.28, 1.2, .8, .3, .5, .45], ['sao', .55, -.02, .8, .3, 0, .4, .1], ['saoxanh', -.36, .1, 1, .14, 0, .5, 0], ['bong', .4, -.62, 1.6, .5, 0, 0, 0], ['bong', -.86, .02, .6, .5, 0, 0, 0], ['loxo', .84, -.18, .6, .56, .5, .2, .7], ['contro', .5, -.34, 1.7, .5, .1, -.4, .1], ['vong', -.33, -.62, 1.4, .44, .8, .5, 0], ['truc', -.8, -.52, 1, .46, .4, .7, 0], ['khung', .68, -.42, .3, .5, .5, .6, .1]] },
-    hero: { m: [['sao', -.8, .3, .6, .16, 0, .4, .1], ['bong', .74, .56, .4, .36, 0, 0, 0], ['loxo', .8, -.42, .8, .28, .5, .2, .7], ['vong', -.82, -.36, .8, .26, .8, .5, 0], ['saoxanh', .36, .74, 0, .1, 0, .3, 0]],
-      d: [['bang', .88, -.3, .2, .55, .3, .5, .6], ['sao', .1, .56, .2, .22, 0, .4, .1], ['bong', .86, .56, .4, .5, 0, 0, 0], ['loxo', .16, -.02, -.4, .4, .5, .2, .7], ['vong', .62, .8, -.8, .36, .8, .5, 0], ['contro', .74, -.42, 1, .4, .1, -.4, .1], ['saoxanh', .34, .82, 0, .12, 0, .3, 0]] },
+    cover: { m: [['bang', -.52, -.68, 1.6, .46, .3, .5, .5], ['sao', .9, .37, 1, .13, 0, .3, .1], ['saoxanh', -.93, .36, 1, .09, 0, .5, 0], ['bong', .86, -.3, 1.4, .34, 0, 0, 0], ['loxo', .8, -.68, .9, .32, .5, .2, .7], ['contro', .26, -.74, 1.9, .32, .1, -.4, .1], ['ps', -.87, -.02, 1.3, .24, .1, .5, -.15], ['truc', .9, .04, 1.2, .2, .4, .7, 0], ['blender', -.84, -.36, 1, .26, .1, .5, .12]],
+      d: [['bang', -.6, -.28, 1.2, .8, .3, .5, .45], ['sao', .55, -.02, .8, .3, 0, .4, .1], ['saoxanh', -.36, .1, 1, .14, 0, .5, 0], ['bong', .4, -.62, 1.6, .5, 0, 0, 0], ['bong', -.86, .02, .6, .5, 0, 0, 0], ['loxo', .84, -.18, .6, .56, .5, .2, .7], ['contro', .5, -.34, 1.7, .5, .1, -.4, .1], ['blender', -.33, -.6, 1.4, .46, .1, .4, -.12], ['ps', -.8, -.52, 1, .5, .1, .5, .14], ['butve', .26, -.02, .4, .42, .3, 0, -.7], ['khung', .68, -.42, .3, .5, .5, .6, .1]] },
+    hero: { m: [['sao', -.8, .3, .6, .16, 0, .4, .1], ['bong', .74, .56, .4, .36, 0, 0, 0], ['loxo', .8, -.42, .8, .28, .5, .2, .7], ['ai', -.8, -.34, .8, .3, .1, .4, -.12], ['saoxanh', .36, .74, 0, .1, 0, .3, 0]],
+      d: [['bang', .88, -.3, .2, .55, .3, .5, .6], ['sao', .1, .56, .2, .22, 0, .4, .1], ['bong', .86, .56, .4, .5, 0, 0, 0], ['loxo', .16, -.02, -.4, .4, .5, .2, .7], ['ai', .6, .78, -.8, .46, .1, -.3, .12], ['blender', .36, -.5, .2, .4, .1, .4, -.1], ['contro', .74, -.42, 1, .4, .1, -.4, .1], ['saoxanh', .34, .82, 0, .12, 0, .3, 0]] },
     tach: { m: [['bong', -.7, .1, -1, .4, 0, 0, 0], ['sao', .78, -.1, -.6, .14, 0, .4, 0]], d: [['bong', -.4, .5, -1.4, .7, 0, 0, 0], ['sao', .42, .62, -.6, .2, 0, .4, 0], ['vong', -.5, -.55, -1, .4, .8, .5, 0], ['truc', .52, -.6, -.6, .4, .4, .7, 0]] },
     game: { m: [], d: [] },
-    foot: { m: [['bang', -.55, -.1, 1, .42, .3, .5, .5], ['sao', .8, .02, .4, .16, 0, .3, .1], ['bong', .1, -.02, .4, .3, 0, 0, 0]], d: [['bang', -.72, -.34, .8, .75, .3, .5, .45], ['sao', .74, -.12, .4, .26, 0, .4, .1], ['bong', .82, -.58, .8, .6, 0, 0, 0], ['loxo', -.84, -.02, .2, .46, .5, .2, .7], ['truc', .58, -.72, 1, .4, .4, .7, 0]] }
+    ban: { m: [], d: [] },
+    ten: { m: [['sao', -.82, .66, .4, .14, 0, .3, .1], ['bong', .84, .6, .2, .3, 0, 0, 0], ['ngoibut', -.82, -.7, .8, .26, .1, .5, -.12], ['chu', .82, -.72, .8, .26, .1, -.4, .12]], d: [['sao', -.62, .6, .4, .26, 0, .3, .1], ['bong', .72, .5, .2, .55, 0, 0, 0], ['ngoibut', -.74, -.35, .8, .5, .1, .5, -.12], ['chu', .74, -.5, .8, .5, .1, -.4, .12], ['butve', -.5, -.1, .6, .5, .3, 0, -.6]] },
+    story: { m: [['bong', -.8, .29, .6, .34, 0, 0, 0], ['sao', .82, .3, .4, .17, 0, .4, .1], ['blender', .8, -.1, 1.2, .3, .15, -.45, .12], ['ps', -.82, -.1, 1.2, .3, .15, .45, -.14], ['bang', -.62, -.74, 1.4, .46, .3, .5, .5], ['ai', .72, -.72, 1.4, .34, .15, -.4, .1], ['loxo', .06, -.83, .6, .28, .5, .2, .7], ['saoxanh', -.9, -.02, .2, .1, 0, .5, 0], ['contro', .3, -.7, 1.8, .22, .1, -.4, .1]], d: [] },
+    foot: { m: [['bang', -.55, -.1, 1, .42, .3, .5, .5], ['sao', .8, .02, .4, .16, 0, .3, .1], ['d5', .1, -.02, .4, .28, .1, .4, .1]], d: [['bang', -.72, -.34, .8, .75, .3, .5, .45], ['sao', .74, -.12, .4, .26, 0, .4, .1], ['bong', .82, -.58, .8, .6, 0, 0, 0], ['sketchup', -.84, -.02, .2, .5, .1, .5, -.12], ['canva', .58, -.72, 1, .46, .1, -.4, .1]] }
   };
   const pool = {}; let nth = 0;
   const props = {};
@@ -187,19 +192,26 @@ window.makeCap = () => {
   const floor = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); scene.add(floor);
 
   numNet.visible = false;
-  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, engrave, snap, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
+  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, engrave, story, desk: 0, tap: null, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
-  stages.filter(s => s.view === 'hero' || s.view === 'date').forEach(s => {
-    let x = 0, y = 0; const el = s.el;
-    el.onpointerdown = e => { s.drag = true; x = e.clientX; y = e.clientY; s.vy = 0; el.setPointerCapture(e.pointerId); };
-    el.onpointermove = e => { if (!s.drag) return; s.vy = (e.clientX - x) * .011; s.ry += s.vy; s.rx = Math.max(-1.1, Math.min(1.1, s.rx + (e.clientY - y) * .008)); x = e.clientX; y = e.clientY; };
-    el.onpointerup = el.onpointercancel = () => { s.drag = false; };
+  stages.filter(s => ['hero', 'date', 'ban'].includes(s.view)).forEach(s => {
+    let x = 0, y = 0, far = 0; const el = s.el;
+    el.onpointerdown = e => { s.drag = true; far = 0; x = e.clientX; y = e.clientY; s.vy = 0; el.setPointerCapture(e.pointerId); };
+    el.onpointermove = e => { if (!s.drag) return; far += Math.abs(e.clientX - x) + Math.abs(e.clientY - y); s.vy = (e.clientX - x) * .011; s.ry += s.vy; s.rx = Math.max(-1.1, Math.min(1.1, s.rx + (e.clientY - y) * .008)); x = e.clientX; y = e.clientY; };
+    el.onpointercancel = () => { s.drag = false; }; el.onpointerup = e => { s.drag = false; if (s.view === 'ban' && far < 8) pick(s, e); };
   });
   const io = new IntersectionObserver(es => es.forEach(e => { stages.find(s => s.el === e.target).on = e.isIntersecting; }), { rootMargin: '60px' }); stages.forEach(s => io.observe(s.el));
+  // Chạm vào món nào trên bàn thì món đó nhảy lên xoay một vòng.
+  const ray = new T.Raycaster(), spot = new T.Vector2(); let clock = 0;
+  function pick(s, e) {
+    const b = s.el.getBoundingClientRect(); cam.aspect = b.width / b.height; cam.updateProjectionMatrix(); spot.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); pose(s, b.width, b.height, clock); scene.updateMatrixWorld(); ray.setFromCamera(spot, cam);
+    let hit = ray.intersectObjects(desk.items, true)[0]?.object; while (hit && !hit.userData.label) hit = hit.parent; if (!hit) return; hit.userData.hop = clock; S.tap?.(hit.userData.label, e);
+  }
+  const FRONT = ['contro', 'ngoibut', 'chu']; // mặt có hình thì chỉ lắc nhẹ, không quay lưng
   let mx = 0, my = 0, lastT = 1;
   function pose(s, w, h, time) {
     const H = VIEW, W = H * w / h, y = still ? 0 : time, box = s.el.getBoundingClientRect(), go = (innerHeight / 2 - (box.top + box.height / 2)) / innerHeight;
-    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = s.view !== 'date'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
+    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = s.view !== 'date' && s.view !== 'ban'; desk.rig.visible = s.view === 'ban'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
     for (const n in walls) walls[n].visible = n === s.view;
     if (!s.drag) { s.ry += s.vy; s.vy *= .95; s.rx *= .96; }
     const set = s.view + (w < 820 ? 'm' : 'd'), e2 = s.view === 'cover' ? S.burst ** 2 : 0;
@@ -207,10 +219,10 @@ window.makeCap = () => {
       if (!(k.visible = n === set)) continue; const [, a, b, z, size, rx, ry, rz] = k.userData.def, i = k.userData.i, f = (9 - z) / 9, deep = .5 + z * .35;
       k.scale.setScalar(size * (w < 820 ? 1 : Math.min(1, w / h / 1.4)));
       k.position.set((a * W / 2 + mx * .16 * deep) * f * (1 + e2 * 3), (b * H / 2 - my * .12 * deep + Math.sin(y * .7 + i * 1.7) * .07 + go * deep * .9) * f * (1 + e2 * 3), z + e2 * 4);
-      k.rotation.set(rx + Math.sin(y * .5 + i) * .25 + go * .8, ry + y * (i % 2 ? .35 : -.3) * (k.userData.def[0] === 'contro' ? 0 : 1) + mx * .3, rz + Math.sin(y * .6 + i * 2) * .12 + e2 * 3);
+      k.rotation.set(rx + Math.sin(y * .5 + i) * .25 + go * .8, ry + (k.userData.def[0] in desk.app || FRONT.includes(k.userData.def[0]) ? Math.sin(y * .6 + i) * .35 : y * (i % 2 ? .35 : -.3)) + mx * .3, rz + Math.sin(y * .6 + i * 2) * .12 + e2 * 3);
     }
-    aim.visible = false; drift.forEach(k => { k.visible = s.view === 'game'; }); floor.visible ||= s.view === 'game';
-    halo.visible = s.view === 'hero'; board.position.y = 0; skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0);
+    aim.visible = false; drift.forEach(k => { k.visible = s.view === 'game'; }); floor.visible ||= s.view === 'game' || s.view === 'ban' || s.view === 'story';
+    halo.visible = s.view === 'hero' || s.view === 'story'; board.position.y = 0; skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0);
     const letters = walls[s.view];
     if (letters) {
       const e = s.view === 'cover' ? S.burst ** 2 : 0, sway = still ? 0 : 1;
@@ -226,6 +238,14 @@ window.makeCap = () => {
       aim.visible = G.on && G.falling; aim.position.set(0, up(1.2), 0); aim.scale.setScalar(k * 1.5 * (1 + Math.max(0, G.h - 1.2) * .28)); aim.material = G.h < 2.6 ? gloss : pearl;
       floor.position.set(0, -H * .4 - G.h * .35, -1.8); floor.rotation.y = .5;
       drift.forEach(d => { const u = d.userData, span = H * 1.5; d.scale.setScalar(u.s); d.position.set(u.x * W * .55, ((u.y * span - G.h * .32) % span + span) % span - span / 2, u.z); d.rotation.y = y + u.y * 9; });
+    } else if (s.view === 'ban') {
+      const small = w < 820 || w < h, d = still ? 1 : S.desk, k = small ? Math.min(W / 3.75, H / 8.8) : Math.min(W / 7.9, H / 5.75); desk.place(d, small, y || 5);
+      desk.rig.scale.setScalar(k); desk.rig.position.set(0, small ? -H * .165 : -H * .335, 0); desk.rig.rotation.set((small ? .3 : .26) + my * .06 + s.rx * .5, (1 - d) * -.9 + mx * .16 + s.ry + Math.sin(y * .35) * .08 + (small ? .12 : 0), 0);
+      floor.position.copy(desk.rig.position); floor.position.z = -.4; floor.rotation.y = .5 + desk.rig.rotation.y;
+    } else if (s.view === 'ten') {
+      cap.scale.setScalar(Math.min(W * .94, H * 1.12) / 2.83); cap.position.set(0, H * .02 + Math.sin(y * .9) * .04, 0); cap.rotation.set(.92 + my * .12 + Math.sin(y * .7) * .03, mx * .16 + Math.sin(y * .5) * .07, 0);
+    } else if (s.view === 'story') {
+      cap.scale.setScalar(W * .7 / 2.83); cap.position.set(0, H * .058, 0); cap.rotation.set(.74, -.1, .05); halo.scale.copy(cap.scale); halo.position.copy(cap.position); halo.rotation.set(.36, 0, -.12); halo.rotateY(.1); floor.position.set(0, -H * .3, -6.5); floor.rotation.y = .5;
     } else if (s.view === 'tach') {
       const e = S.split, k = Math.min(W * (w < 820 ? .74 : .4), H * .5) / 2.83; cap.scale.setScalar(k); cap.position.set(0, (w < 820 ? -.13 : -.06) * H, 0);
       cap.rotation.set(.42 + my * .1 - e * .12, -.5 + e * 1.5 + mx * .2 + Math.sin(y * .5) * .06, .06);
@@ -252,24 +272,31 @@ window.makeCap = () => {
     if (y < h) { look(b); gl.render(scene, cam); s.ctx.drawImage(gl.domElement, 0, y, w, h - y, 0, y, w, h - y); }
     s.ctx.fillStyle = '#fff'; s.ctx.fillRect(0, y - 2, w, 4); s.ctx.fillStyle = '#ffffff40'; s.ctx.fillRect(0, y - h * .02, w, h * .02); mode = 'quet';
   }
-  // Chụp riêng chiếc mũ, dùng cho ảnh thẻ khách mời.
-  function snap(w, h) {
-    const seen = scene.children.map(k => k.visible); scene.children.forEach(k => { if (!k.isLight) k.visible = k === cap; });
-    gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cap.scale.setScalar(Math.min(VIEW * w / h, VIEW) * 1.02 / 2.83); cap.position.set(0, .25, 0); cap.rotation.set(.62, -.12, .05);
-    board.position.y = skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0); for (let i = 0; i < 90; i++) swing(cap.rotation, 0);
-    gl.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(gl.domElement, 0, 0); scene.children.forEach((k, i) => { k.visible = seen[i]; }); return c;
+  const shot = (w, h) => { gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  const copy = (w, h) => { gl.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(gl.domElement, 0, 0); return c; };
+  const hang = () => { for (let i = 0; i < 90; i++) swing(cap.rotation, 0); };
+  // Cảnh 3D cho ảnh đăng story: mũ khắc tên khách, vòng chữ và các vật thể xung quanh.
+  function story(w, h) {
+    const kx = mx, ky = my; mx = my = 0; t = S.t; shot(w, h); pose({ view: 'story', el: { getBoundingClientRect: () => ({ top: 0, height: innerHeight }) }, rx: 0, ry: 0, vy: 0 }, 540, 540 * h / w, 0); hang(); mx = kx; my = ky; return copy(w, h);
   }
+  // Chiếc mũ hiện trên màn hình máy tính của góc làm việc
+  function preview() {
+    const seen = scene.children.map(k => k.visible); scene.children.forEach(k => { if (!k.isLight) k.visible = k === cap; }); shot(840, 560); cap.scale.setScalar(1.65); cap.position.set(0, .35, 0); cap.rotation.set(.62, -.12, .05); board.position.y = skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0); hang();
+    desk.show(copy(840, 560)); scene.children.forEach((k, i) => { k.visible = seen[i]; });
+  }
+  let fresh = 0;
   function render(ms) {
     if (S.load >= 1 && mode === 'quet') { mode = ''; look('chrome'); }
-    const time = ms / 1000; mx += (S.px - mx) * .06; my += (S.py - my) * .06; t = S.t;
+    const time = clock = ms / 1000; mx += (S.px - mx) * .06; my += (S.py - my) * .06; t = S.t;
     let first = true;
     for (const s of stages) {
       if (!s.on || !s.el.clientWidth) continue;
+      if (s.view === 'ban' && fresh !== inkMap.version) { fresh = inkMap.version; preview(); }
       const w = s.el.clientWidth, h = s.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (w * h)) || 1), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
       if (s.el.width !== pw || s.el.height !== ph) { s.el.width = pw; s.el.height = ph; }
       if (gl.domElement.width !== pw || gl.domElement.height !== ph) gl.setSize(pw, ph, false);
       cam.aspect = w / h; cam.updateProjectionMatrix(); pose(s, w, h, time);
-      if (first && s.view !== 'date') {
+      if (first && s.view !== 'date' && s.view !== 'ban') {
         swing(cap.rotation, (lastT - t) * 14 + Math.sin(time * 1.1) * .05); lastT = t; first = false;
         crowd.forEach(k => { k.children[3].geometry = cord.geometry; k.children[4].position.copy(tassel.position); k.children[4].quaternion.copy(tassel.quaternion); });
       }

@@ -30,6 +30,13 @@
   <div class="foot"><p>ThuDuc Campus (Hutech E)</p><div id="load"><b>Đang render</b><span id="pct">0%</span><i></i></div><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
 </section>
 
+<section id="nhap" aria-labelledby="hoi" hidden>
+  <canvas data-view="ten" role="img" aria-label="Mũ cử nhân khắc tên bạn"></canvas>
+  <form id="ai" novalidate><h2 id="hoi">Bạn tên gì nè?</h2>
+    <div class="cap2"><div><label for="ten">Tên</label><input id="ten" maxlength="40" autocomplete="name" enterkeyhint="next" placeholder="Thuỳ Dương"></div><div><label for="nick">Nickname <span>(có thì điền)</span></label><input id="nick" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="Mèo"></div></div>
+    <p id="nsay" role="status"></p><button class="btn">Khắc tên và mở thiệp</button></form>
+</section>
+
 <main id="card" inert>
   <header class="hero">
     <canvas data-view="hero" role="img" aria-label="Mũ cử nhân 3D, kéo để xoay"></canvas>
@@ -49,9 +56,14 @@
 
   <section class="pass"><div><h2>Thẻ khách mời của bạn</h2><p>Nghiêng thẻ để xem ánh hologram, chạm để lật.</p><button class="btn" id="keep" type="button">Lưu thẻ thành ảnh</button></div>
     <button type="button" id="pass" aria-label="Thẻ khách mời, chạm để lật"><span class="card">
-      <span class="side front"><span class="row"><b>Lễ tốt nghiệp</b><b>2027</b></span><span class="who"><small>Khách mời</small><strong id="passname"></strong></span><span class="row end"><span>24.01.2027<br><span data-c="time">15:15 - 17:30</span></span><span>ThuDuc Campus<br>(Hutech E)</span></span><i class="foil"></i></span>
+      <span class="side front"><span class="row"><b>Lễ tốt nghiệp</b><b>2027</b></span><span class="who"><small>Khách mời</small><strong id="passname"></strong><em id="passnick"></em></span><span class="row end"><span>24.01.2027<br><span data-c="time">15:15 - 17:30</span></span><span>ThuDuc Campus<br>(Hutech E)</span></span><i class="foil"></i></span>
       <span class="side back"><strong>24.01</strong><span>Sân trường ThuDuc Campus (Hutech E). Hẹn gặp bạn nha!</span><i class="foil"></i></span>
     </span></button></section>
+
+  <section class="ban" id="ban"><div class="stick">
+    <div class="cap3"><h2>Đồ nghề của Tín</h2><p id="mon" aria-live="polite">Kéo để xoay, chạm thử nha.</p></div>
+    <canvas data-view="ban" role="img" aria-label="Góc làm việc 3D: máy tính, bàn phím, chuột, bảng vẽ, bút vẽ, biểu tượng SketchUp, Blender, D5 Render, Photoshop, Illustrator, Canva và các công cụ thiết kế"></canvas>
+  </div></section>
 
   <section class="date">
     <div class="huge" id="huge" aria-hidden="true"><b>24</b><canvas data-view="date"></canvas></div>
@@ -89,6 +101,7 @@
 </main>
 <script src="assets/three.js"></script>
 <script src="assets/chu.js"></script>
+<script src="assets/ban.js"></script>
 <script src="assets/cap.js"></script>
 <dialog id="shot" aria-label="Ảnh thẻ khách mời"><img id="png" alt="Thẻ khách mời của bạn"><p>Nhấn giữ vào ảnh để lưu về máy.</p><div class="two"><button class="btn" id="share" type="button" hidden>Chia sẻ</button><button class="btn line" id="shut" type="button">Đóng</button></div></dialog>
 <script src="assets/config.js"></script>
