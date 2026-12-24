@@ -33,9 +33,8 @@ C.letter.forEach(t => { const p = document.createElement('p'); t.split(' ').forE
 $('#cal').innerHTML = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(d => `<small>${d}</small>`).join('') + '<span></span>'.repeat(4) + Array.from({ length: 31 }, (_, i) => i === 23 ? '<b>24</b>' : `<span>${i + 1}</span>`).join('');
 const utc = t => new Date(t).toISOString().replace(/[-:]|\.\d+/g, '');
 $('#gcal').href = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Lễ tốt nghiệp Huỳnh Trung Tín', dates: `${utc(C.start)}/${utc(C.end)}`, location: C.place });
-$('#map').innerHTML = inClaude
-  ? '<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pin" x1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#6f9bff"/><stop offset="1" stop-color="#0a1a7a"/></linearGradient></defs><g fill="none" stroke="#1440ff" stroke-width="2"><ellipse cx="200" cy="318" rx="40" ry="13"/><ellipse cx="200" cy="318" rx="95" ry="32"/><ellipse cx="200" cy="318" rx="165" ry="56"/><ellipse cx="200" cy="318" rx="250" ry="86"/></g><path d="M200 318C140 232 108 190 108 142a92 92 0 0 1 184 0c0 48-32 90-92 176Zm0-138a40 40 0 1 0 0-80 40 40 0 0 0 0 80Z" fill="url(#pin)"/></svg>'
-  : `<iframe src="${C.map}" loading="lazy" allowfullscreen title="Bản đồ ThuDuc Campus (Hutech E)" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+$('#map').hidden = inClaude; // khung xem thử không cho nhúng Google Maps
+if (!inClaude) $('#map').innerHTML = `<iframe src="${C.map}" loading="lazy" allowfullscreen title="Bản đồ ThuDuc Campus (Hutech E)" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
 // Ảnh đời thường: khung chọn như trong phần mềm thiết kế, chạm hoặc rê vào tấm nào thì chọn tấm đó và ảnh nghiêng theo tay.
 $('#chan').hidden = !C.portraits?.length;
 (C.portraits || []).forEach((p, i) => {
@@ -87,19 +86,48 @@ const tick = () => {
 };
 tick(); setInterval(tick, 1000);
 
+// ---------- Nhạc nền từ YouTube ----------
+// Trình phát chỉ chạy khi đang hiện trên màn hình. Mở thiệp xong thì nó về nằm trong mục nhạc nền, cuộn theo trang.
+// Bị trình duyệt chặn thì chơi nhạc funk; khách bấm phát trên video thì chuyển lại bài hát.
+const tube = {
+  state: C.youtube?.id && !inClaude ? 'tai' : 'hong', // tai: đang tải, san: sẵn sàng, hong: không dùng được
+  load() {
+    if (this.state === 'hong') return; $('#tenbai').textContent = C.youtube.title; $('#casi').textContent = `Nhạc nền: ${C.youtube.by}`; $('#bai').hidden = false;
+    window.onYouTubeIframeAPIReady = () => { this.player = new YT.Player('yt', { width: '100%', height: '100%', videoId: C.youtube.id, playerVars: { playsinline: 1, loop: 1, playlist: C.youtube.id, rel: 0 }, events: { onReady: () => { if (this.state === 'hong') return; this.state = 'san'; if (music.on) this.play(); }, onStateChange: e => this.change(e.data), onError: () => this.fail(), onAutoplayBlocked: () => { if (music.on) music.beat(); } } }); };
+    document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api', onerror: () => this.fail() }));
+  },
+  play() {
+    clearTimeout(this.wait); this.wait = setTimeout(() => { if (music.on && !this.playing) music.beat(); }, 4000);
+    if (this.state === 'san') { document.body.classList.add('co-bai'); $('#tube').inert = false; this.player.playVideo(); }
+  },
+  pause() { clearTimeout(this.wait); if (this.state === 'san') this.player.pauseVideo(); },
+  change(n) {
+    if (this.state === 'hong') return; this.playing = n === 1;
+    if (n === 1) { music.hush(); music.on = true; music.draw(); }
+    if (n === 2 && music.on && !music.timer) { music.on = false; music.draw(); }
+  },
+  fail() { if (this.state === 'hong') return; this.state = 'hong'; this.playing = false; clearTimeout(this.wait); document.body.classList.remove('co-bai'); $('#tube').remove(); $('#bai').hidden = true; if (music.on) { music.on = false; music.start(); } },
+  dock() { const t = $('#tube'), r = $('#cho').getBoundingClientRect(); if (!t || !r.width) return; document.body.classList.add('co-bai'); t.inert = false; t.classList.add('cho'); Object.assign(t.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: r.width + 'px', height: r.height + 'px' }); }
+};
+
 // ---------- Nhạc: funk tự viết, bass nhún, vỗ tay và huýt sáo ----------
 const music = {
   on: false,
   start() {
     if (this.on) return; this.on = true; this.draw();
+    if (tube.state !== 'hong') { this.setup(); this.ctx.resume(); return tube.play(); } // mở khoá sẵn nhạc dự phòng ngay trong lần chạm này
     if (C.music) { this.el ||= Object.assign(new Audio(C.music), { loop: true }); this.el.play().catch(() => {}); return; }
-    if (!this.ctx) this.setup(new (window.AudioContext || window.webkitAudioContext)());
+    this.beat();
+  },
+  beat() {
+    if (this.timer || !this.on) return; this.setup();
     this.ctx.resume(); this.t = this.ctx.currentTime + .1; this.i = 0; this.timer = setInterval(() => this.fill(this.ctx.currentTime + .4), 120);
   },
-  stop() { this.on = false; clearInterval(this.timer); this.el?.pause(); this.ctx?.suspend(); this.draw(); },
+  hush() { clearInterval(this.timer); this.timer = 0; this.el?.pause(); this.ctx?.suspend(); },
+  stop() { this.on = false; this.hush(); tube.pause(); this.draw(); },
   draw() { const b = $('#music'); b.classList.toggle('on', this.on); b.setAttribute('aria-label', this.on ? 'Tắt nhạc' : 'Bật nhạc'); },
   setup(c) {
-    this.ctx = c; this.out = c.createGain(); this.out.gain.value = .62; const k = c.createDynamicsCompressor(); this.out.connect(k).connect(c.destination);
+    if (this.ctx) return; c ||= new (window.AudioContext || window.webkitAudioContext)(); this.ctx = c; this.out = c.createGain(); this.out.gain.value = .62; const k = c.createDynamicsCompressor(); this.out.connect(k).connect(c.destination);
     this.noise = c.createBuffer(1, c.sampleRate * .3, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
   },
   hz: m => 440 * 2 ** ((m - 69) / 12),
@@ -134,7 +162,9 @@ const music = {
     }
   }
 };
-$('#music').onclick = () => music.on ? music.stop() : music.start();
+let touched = false; // khách đã tự bật hoặc tắt nhạc
+$('#music').onclick = () => { touched = true; music.on ? music.stop() : music.start(); };
+tube.load();
 
 // ---------- Gạt tua mũ: t = 1 là bên phải, t = -1 là bên trái ----------
 const cover = $('#cover'), grab = $('#grab');
@@ -157,7 +187,7 @@ const run = (key, to, ms, ease, end) => {
   const f = n => { if (drag) return; const k = Math.min(1, (n - t0) / ms); S[key] = from + (to - from) * ease(k); k < 1 ? requestAnimationFrame(f) : end?.(); }; requestAnimationFrame(f);
 };
 const out = k => 1 - (1 - k) ** 3, both = k => k * k * (3 - 2 * k);
-function reveal() { document.body.classList.remove('shut', 'ten'); $('#card').inert = false; scrollTo(0, 0); scrub(); cover.classList.add('open'); $('#nhap').classList.add('xong'); setTimeout(() => { cover.hidden = $('#nhap').hidden = true; S.layout?.(); }, still ? 50 : 700); }
+function reveal() { document.body.classList.remove('shut', 'ten'); $('#card').inert = false; scrollTo(0, 0); scrub(); cover.classList.add('open'); $('#nhap').classList.add('xong'); setTimeout(() => { cover.hidden = $('#nhap').hidden = true; S.layout?.(); if (tube.state !== 'hong') { tube.dock(); new ResizeObserver(() => tube.dock()).observe(document.body); } }, still ? 50 : 700); }
 // Gạt tua xong thì hỏi tên.
 function ask() { $('#ten').value = both2(); $('#nhap').hidden = false; document.body.classList.add('ten'); cover.classList.add('open'); setTimeout(() => { cover.hidden = true; if (matchMedia('(hover:hover)').matches) $('#ten').focus(); }, still ? 50 : 600); }
 $('#ten').oninput = () => { $('#nsay').textContent = ''; };
@@ -167,12 +197,13 @@ $('#ai').onsubmit = e => {
   named = true; guest = a; nick = b; store.set('tenKhach', guest); store.set('nickKhach', nick); greet(); document.activeElement?.blur(); sparks(innerWidth / 2, innerHeight * .3); setTimeout(reveal, still ? 0 : 650);
 };
 function open() {
-  if (done) return; S.skip?.(); done = true; drag = false; $('#open').disabled = true; music.start();
+  if (done) return; S.skip?.(); done = true; drag = false; $('#open').disabled = true; if (!touched) { touched = true; music.start(); }
   run('t', -1, 620, both, () => { cover.classList.add('go'); run('burst', 1, 1150, k => k, ask); });
 }
-// Vừa kéo tua qua là có nhạc. Điện thoại chỉ cho phát tiếng khi nhấc ngón tay, nên lúc đó mở khoá thêm lần nữa.
-const wake = () => { if (!music.on) return; music.ctx?.resume(); if (music.el?.paused) music.el.play().catch(() => {}); };
-['pointerup', 'touchend', 'click'].forEach(n => addEventListener(n, wake, { passive: true, capture: true }));
+// Trình duyệt chặn tiếng cho tới khi khách chạm vào trang, nên nhạc lên ngay ở lần chạm đầu tiên, chưa cần kéo tua.
+// Điện thoại chỉ cho phát tiếng khi nhấc ngón tay, nên lúc đó mở khoá thêm lần nữa.
+const wake = e => { if (!touched && !e.target.closest?.('#music')) { touched = true; music.start(); } if (!music.on) return; if (music.timer) music.ctx?.resume(); if (tube.state === 'san' && !tube.playing && !music.timer) tube.play(); if (music.el?.paused) music.el.play().catch(() => {}); };
+['pointerup', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, wake, { passive: true, capture: true }));
 grab.onpointerdown = e => { if (done || S.load < 1) return; drag = true; x0 = e.clientX; grab.setPointerCapture(e.pointerId); };
 grab.onpointermove = e => { if (!drag) return; S.t = Math.max(-1, Math.min(1, 1 + (e.clientX - x0) / Math.min(innerWidth, 700) * 4)); if (S.t < -.35) open(); };
 grab.onpointerup = grab.onpointercancel = () => { if (!drag) return; drag = false; S.t < .2 ? open() : run('t', 1, 400, out); };

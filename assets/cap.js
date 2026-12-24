@@ -183,10 +183,19 @@ window.makeCap = () => {
   const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); fg.setAttribute('color', new T.Float32BufferAttribute(gc, 4));
   const floor = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); scene.add(floor);
 
+  // Ghim bản đồ đội nón, đứng giữa mô hình khuôn viên thu nhỏ
+  const site = new T.Group(), pin = new T.Group(), waves = [0, 1, 2].map(() => mk(new T.TorusGeometry(.5, .014, 8, 72), gloss, 0, .1, 0, Math.PI / 2)); scene.add(site); site.add(pin, ...waves);
+  { const r = .22, x = 1.4 - r, z = 1.05 - r, plot = new T.Shape(); plot.absarc(x, z, r, 0, Math.PI / 2); plot.absarc(-x, z, r, Math.PI / 2, Math.PI); plot.absarc(-x, -z, r, Math.PI, Math.PI * 1.5); plot.absarc(x, -z, r, Math.PI * 1.5, Math.PI * 2);
+    site.add(mk(new T.ExtrudeGeometry(plot, { depth: .08, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 5, curveSegments: 12 }), pearl, 0, .04, 0, Math.PI / 2));
+    for (const [bx, bz, w, d, h, m] of [[-1.05, -.72, .42, .36, .5, sky], [-.5, -.78, .4, .26, .3, silver], [.12, -.78, .5, .26, .42, sky], [.95, -.7, .56, .4, .62, silver], [-1.1, -.12, .32, .5, .24, silver], [1.08, .02, .32, .54, .3, sky], [-1.02, .66, .46, .34, .16, sky], [.98, .7, .5, .3, .2, silver]]) site.add(mk(new T.BoxGeometry(w, h, d), m, bx, .07 + h / 2, bz));
+    const drop = new T.Shape(); drop.moveTo(0, 0); drop.bezierCurveTo(-.1, .34, -.42, .58, -.42, .95); drop.absarc(0, .95, .42, Math.PI, 0, true); drop.bezierCurveTo(.42, .58, .1, .34, 0, 0); const eye = new T.Path(); eye.absarc(0, .95, .19, 0, Math.PI * 2); drop.holes.push(eye);
+    pin.add(mk(new T.ExtrudeGeometry(drop, { depth: .14, bevelEnabled: true, bevelThickness: .09, bevelSize: .08, bevelSegments: 9, curveSegments: 40 }).translate(0, .1, -.07), gloss), mk(new T.SphereGeometry(.15, 32, 22), silver, 0, 1.05, 0));
+    site.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); waves.forEach(m => { m.castShadow = false; }); }
+
   numNet.visible = false;
   const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, setGuest, story, desk: 0, lid: 0, flip: null, tap: null, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
-  stages.filter(s => ['hero', 'date', 'ban', 'the'].includes(s.view)).forEach(s => {
+  stages.filter(s => ['hero', 'date', 'ban', 'the', 'ghim'].includes(s.view)).forEach(s => {
     let x = 0, y = 0, far = 0; const el = s.el;
     el.onpointerdown = e => { s.drag = true; far = 0; x = e.clientX; y = e.clientY; s.vy = 0; el.setPointerCapture(e.pointerId); };
     el.onpointermove = e => { if (!s.drag) return; far += Math.abs(e.clientX - x) + Math.abs(e.clientY - y); s.vy = (e.clientX - x) * .011; s.ry += s.vy; s.rx = Math.max(-1.1, Math.min(1.1, s.rx + (e.clientY - y) * .008)); x = e.clientX; y = e.clientY; };
@@ -204,7 +213,7 @@ window.makeCap = () => {
   let mx = 0, my = 0, lastT = 1;
   function pose(s, w, h, time) {
     const H = VIEW, W = H * w / h, y = still ? 0 : time, box = s.el.getBoundingClientRect(), go = (innerHeight / 2 - (box.top + box.height / 2)) / innerHeight;
-    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = !BARE.includes(s.view); desk.rig.visible = s.view === 'ban'; desk.laptop.visible = s.view === 'the'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
+    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = !BARE.includes(s.view); desk.rig.visible = s.view === 'ban'; desk.laptop.visible = s.view === 'the'; site.visible = s.view === 'ghim'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
     for (const n in walls) walls[n].visible = n === s.view;
     if (!s.drag) { s.ry += s.vy; s.vy *= .95; s.rx *= .96; }
     const set = s.view + (w < 820 ? 'm' : 'd'), e2 = s.view === 'cover' ? S.burst ** 2 : 0;
@@ -238,6 +247,10 @@ window.makeCap = () => {
     } else if (s.view === 'the') {
       const k = Math.min(W * .88 / 3.06, H * .84 / 3), o = still ? 1 : S.lid; desk.fold(o * o * (3 - 2 * o));
       desk.laptop.scale.setScalar(k); desk.laptop.position.set(0, -H * .27 + Math.sin(y * .9) * .03, -.3); desk.laptop.rotation.set(.3 + my * .08 + s.rx * .5, (1 - o) * -.8 - .16 + mx * .2 + s.ry + Math.sin(y * .5) * .1, 0);
+    } else if (s.view === 'ghim') {
+      const k = Math.min(W * .84 / 3.1, H * .82 / 2.75), hop = Math.abs(Math.sin(y * 1.7)) * .13; site.scale.setScalar(k); site.position.set(0, -H * .235, 0); site.rotation.set(.42 + my * .06 + s.rx * .4, -.42 + mx * .2 + s.ry + go * .7 + Math.sin(y * .4) * .1, 0);
+      pin.position.y = .1 + hop; pin.rotation.y = -site.rotation.y * .75; waves.forEach((m, i) => { const u = still ? (i + 1) / 3.4 : (y * .42 + i / 3) % 1; m.scale.setScalar(.15 + u * .95); m.material = u > .97 ? pearl : m.userData.mat; });
+      site.updateMatrixWorld(); cap.scale.setScalar(k * .46); cap.position.set(.05, 1.68, 0).applyMatrix4(pin.matrixWorld); cap.rotation.set(site.rotation.x + .12, site.rotation.y + pin.rotation.y + .25, -.2);
     } else if (s.view === 'ten') {
       cap.scale.setScalar(Math.min(W * .94, H * 1.12) / 2.83); cap.position.set(0, H * .02 + Math.sin(y * .9) * .04, 0); cap.rotation.set(.62 + my * .12 + Math.sin(y * .7) * .03, mx * .16 + Math.sin(y * .5) * .07, 0);
     } else if (s.view === 'story') {

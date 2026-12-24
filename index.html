@@ -37,6 +37,8 @@
     <p id="nsay" role="status"></p><button class="btn">Mở thiệp</button></form>
 </section>
 
+<div id="tube" inert><div id="yt"></div></div>
+
 <main id="card" inert>
   <header class="hero">
     <canvas data-view="hero" role="img" aria-label="Mũ cử nhân 3D, kéo để xoay"></canvas>
@@ -44,6 +46,8 @@
     <div class="to"><p id="hello">Thân mời</p><strong id="guest">Gia đình và Anh/Chị/Em/Bạn</strong><p id="invite">đến chung vui cùng mình nhaaaa</p><a class="btn" id="go" hidden href="https://www.google.com/maps/dir/?api=1&amp;destination=10.855107%2C106.785100" target="_blank" rel="noopener">Chỉ đường tới Hutech E</a></div>
     <dl><div><dt>Ngày</dt><dd>24.01.27</dd></div><div><dt>Giờ</dt><dd data-c="time">15:15 - 17:30</dd></div><div><dt>Nơi gặp</dt><dd>ThuDuc Campus (Hutech E)</dd></div></dl>
   </header>
+
+  <section class="bai" id="bai" hidden><div><h2 id="tenbai"></h2><p id="casi"></p></div><div id="cho"></div></section>
 
   <section class="letter" id="letter"></section>
 
@@ -75,7 +79,7 @@
 
   <section class="count"><h2 id="left">Còn bao lâu nữa?</h2><div id="count" role="timer"><div><b>00</b>ngày</div><div><b>00</b>giờ</div><div><b>00</b>phút</div><div><b>00</b>giây</div></div></section>
 
-  <section class="place"><div id="map"></div><div class="where"><h2>ThuDuc Campus<br>(Hutech E)</h2><p data-c="place"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=10.855107%2C106.785100" target="_blank" rel="noopener">Mở Google Maps</a></div></section>
+  <section class="place" id="place"><canvas data-view="ghim" role="img" aria-label="Mô hình 3D khuôn viên trường, ở giữa có chiếc ghim bản đồ đội nón cử nhân"></canvas><div class="where"><h2>ThuDuc Campus<br>(Hutech E)</h2><p data-c="place"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=10.855107%2C106.785100" target="_blank" rel="noopener">Mở Google Maps</a></div><div id="map"></div></section>
 
   <section class="guide" id="guide" hidden><h2>Đến nơi thì làm gì?</h2><div id="tips"></div></section>
 
