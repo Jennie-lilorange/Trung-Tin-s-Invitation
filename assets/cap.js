@@ -192,6 +192,19 @@ window.makeCap = () => {
     pin.add(mk(new T.ExtrudeGeometry(drop, { depth: .14, bevelEnabled: true, bevelThickness: .09, bevelSize: .08, bevelSegments: 9, curveSegments: 40 }).translate(0, .1, -.07), gloss), mk(new T.SphereGeometry(.15, 32, 22), silver, 0, 1.05, 0));
     site.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); waves.forEach(m => { m.castShadow = false; }); }
 
+  // Khung chờ ảnh áo tốt nghiệp: bàn ủi trên vải, và áo treo móc
+  const satin = new T.MeshPhysicalMaterial({ color: 0x1238d6, roughness: .42, clearcoat: .35, clearcoatRoughness: .5, emissive: 0x0a2cc0, emissiveIntensity: .25, side: T.DoubleSide });
+  const press = new T.Group(), iron = new T.Group(), cloth = mk(new T.PlaneGeometry(4.6, 4.2, 56, 48), satin), puffs = Array.from({ length: 6 }, () => mk(new T.SphereGeometry(.13, 18, 14), pearl)), gown = new T.Group(); scene.add(press, gown); press.add(cloth, iron, ...puffs);
+  { cloth.geometry.rotateX(-Math.PI / 2); cloth.receiveShadow = true;
+    const sole = k => { const s = new T.Shape(); s.moveTo(-.75 * k, -.46 * k); s.lineTo(.15 * k, -.46 * k); s.quadraticCurveTo(.75 * k, -.4 * k, 1.05 * k, 0); s.quadraticCurveTo(.75 * k, .4 * k, .15 * k, .46 * k); s.lineTo(-.75 * k, .46 * k); s.closePath(); return s; };
+    const ext = (s, depth, b) => new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 8, curveSegments: 24 }).rotateX(-Math.PI / 2);
+    const curve = a => new T.CatmullRomCurve3(a.map(p => new T.Vector3(...p)));
+    iron.add(mk(ext(sole(1), .04, .03), chrome, 0, .03, 0), mk(ext(sole(.84), .2, .12), gloss, -.04, .22, 0), mk(new T.TubeGeometry(curve([[-.6, .45, 0], [-.66, .85, 0], [-.4, 1.02, 0], [.12, .98, 0], [.36, .72, 0], [.42, .45, 0]]), 60, .1, 18), pearl), mk(new T.CylinderGeometry(.13, .13, .08, 32), silver, .02, .58, 0));
+    const wear = new T.Shape(); [[-.2, 1], [-.62, .86], [-1.2, -.2], [-.8, -.42], [-.52, .16], [-.78, -1.4]].forEach((p, i) => (i ? wear.lineTo(...p) : wear.moveTo(...p))); wear.quadraticCurveTo(0, -1.54, .78, -1.4); [[.52, .16], [.8, -.42], [1.2, -.2], [.62, .86], [.2, 1]].forEach(p => wear.lineTo(...p)); wear.quadraticCurveTo(0, .74, -.2, 1);
+    const body = new T.ExtrudeGeometry(wear, { depth: .12, bevelEnabled: true, bevelThickness: .07, bevelSize: .05, bevelSegments: 7, curveSegments: 20 }).translate(0, 0, -.06), strip = d => mk(flat([[-.2 * d, 1], [-.36 * d, .95], [-.3 * d, -.72], [-.2 * d, -.86], [-.1 * d, -.72]], .03, .015), silver, -.23 * d, .07, .15);
+    gown.add(mk(body, satin), strip(1), strip(-1), mk(new T.TubeGeometry(curve([[-.6, .84, 0], [0, 1.14, 0], [.6, .84, 0]]), 40, .035, 10), chrome));
+    [press, gown].forEach(g => g.traverse(m => { if (m.isMesh && m !== cloth) m.castShadow = true; })); }
+
   numNet.visible = false;
   const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, setGuest, story, desk: 0, lid: 0, flip: null, tap: null, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
@@ -209,11 +222,11 @@ window.makeCap = () => {
     let hit = ray.intersectObjects(desk.items, true)[0]?.object; while (hit && !hit.userData.label) hit = hit.parent; if (!hit) return; hit.userData.hop = clock; S.tap?.(hit.userData.label, e);
   }
   const FRONT = ['contro', 'ngoibut', 'chu']; // mặt có hình thì chỉ lắc nhẹ, không quay lưng
-  const BARE = ['date', 'ban', 'the']; // cảnh không có mũ
+  const BARE = ['date', 'ban', 'the', 'ui']; // cảnh không có mũ
   let mx = 0, my = 0, lastT = 1;
   function pose(s, w, h, time) {
     const H = VIEW, W = H * w / h, y = still ? 0 : time, box = s.el.getBoundingClientRect(), go = (innerHeight / 2 - (box.top + box.height / 2)) / innerHeight;
-    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = !BARE.includes(s.view); desk.rig.visible = s.view === 'ban'; desk.laptop.visible = s.view === 'the'; site.visible = s.view === 'ghim'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
+    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = !BARE.includes(s.view); desk.rig.visible = s.view === 'ban'; desk.laptop.visible = s.view === 'the'; site.visible = s.view === 'ghim'; press.visible = s.view === 'ui'; gown.visible = s.view === 'phoi'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
     for (const n in walls) walls[n].visible = n === s.view;
     if (!s.drag) { s.ry += s.vy; s.vy *= .95; s.rx *= .96; }
     const set = s.view + (w < 820 ? 'm' : 'd'), e2 = s.view === 'cover' ? S.burst ** 2 : 0;
@@ -247,6 +260,14 @@ window.makeCap = () => {
     } else if (s.view === 'the') {
       const k = Math.min(W * .88 / 3.06, H * .84 / 3), o = still ? 1 : S.lid; desk.fold(o * o * (3 - 2 * o));
       desk.laptop.scale.setScalar(k); desk.laptop.position.set(0, -H * .27 + Math.sin(y * .9) * .03, -.3); desk.laptop.rotation.set(.3 + my * .08 + s.rx * .5, (1 - o) * -.8 - .16 + mx * .2 + s.ry + Math.sin(y * .5) * .1, 0);
+    } else if (s.view === 'ui') {
+      const k = W / 3.5, at = Math.sin(y * .9) * .75, p = cloth.geometry.attributes.position; press.scale.setScalar(k); press.position.set(0, -H * .02, 0); press.rotation.set(.72 + my * .05, -.35 + mx * .12, 0);
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), far = Math.min(1, Math.max(0, (Math.hypot(x - at, z * 1.2) - .7) / 1.3)); p.setY(i, far * (Math.sin(x * 4.2 + z * 2.1) * .07 + Math.sin(z * 5.3 - x * 1.7) * .05)); }
+      p.needsUpdate = true; cloth.geometry.computeVertexNormals(); iron.position.set(at, .02, 0); iron.rotation.y = Math.sin(y * .9 + 1.2) * .16;
+      puffs.forEach((m, i) => { const u = (y * .45 + i / 6) % 1; m.position.set(at - .5 + Math.sin(i * 2.4) * .5, .35 + u * 1.5, -.5 + Math.cos(i * 1.9) * .3); m.scale.setScalar(Math.sin(u * Math.PI) * (.7 + (i % 3) * .35)); });
+    } else if (s.view === 'phoi') {
+      const k = Math.min(W / 2.9, H / 3.9); gown.scale.setScalar(k); gown.position.set(0, -H * .04, 0); gown.rotation.set(0, Math.sin(y * .7) * .35 + mx * .2, Math.sin(y * .9) * .03);
+      cap.scale.setScalar(k * .5); cap.position.set(0, -H * .04 + k * (1.62 + Math.sin(y * 1.3) * .05), 0); cap.rotation.set(.32, gown.rotation.y + .3, -.08);
     } else if (s.view === 'ghim') {
       const k = Math.min(W * .84 / 3.1, H * .82 / 2.75), hop = Math.abs(Math.sin(y * 1.7)) * .13; site.scale.setScalar(k); site.position.set(0, -H * .235, 0); site.rotation.set(.42 + my * .06 + s.rx * .4, -.42 + mx * .2 + s.ry + go * .7 + Math.sin(y * .4) * .1, 0);
       pin.position.y = .1 + hop; pin.rotation.y = -site.rotation.y * .75; waves.forEach((m, i) => { const u = still ? (i + 1) / 3.4 : (y * .42 + i / 3) % 1; m.scale.setScalar(.15 + u * .95); m.material = u > .97 ? pearl : m.userData.mat; });

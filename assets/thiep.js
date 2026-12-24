@@ -49,7 +49,12 @@ const album = phase === 'sau' && /^https:\/\//.test(C.albumLink || '');
 if (album) { $('#album').href = C.albumLink; $('#album').hidden = false; }
 // Chưa có ảnh mặc áo tốt nghiệp thì để ảnh tạm, kèm tiêu đề nói rõ là tạm.
 const tam = phase !== 'sau' && !C.photos.length && C.photosTam?.length ? C.photosTam : null;
-if (tam) { $('#phead').textContent = 'Áo tốt nghiệp đang ủi, xem đỡ nha'; $('#photos').hidden = false; tam.forEach(p => $('#roll').append(Object.assign(new Image(), { src: p.src, alt: p.alt }))); }
+if (tam) { $('#phead').textContent = 'Áo tốt nghiệp đang ủi, xem đỡ nha...'; $('#photos').hidden = false; tam.forEach(p => $('#roll').append(Object.assign(new Image(), { src: p.src, alt: p.alt })));
+  // Hai khung chờ ảnh: bàn ủi 3D và chiếc áo đang treo.
+  [['ui', 'Đang ủi cho phẳng', 'Bàn ủi 3D lướt trên vải áo tốt nghiệp'], ['phoi', 'Ủi xong, đợi người mặc', 'Áo tốt nghiệp 3D treo trên móc, phía trên là nón cử nhân']].forEach(([view, text, alt]) => {
+    const f = document.createElement('figure'), c = document.createElement('canvas'); c.dataset.view = view; c.setAttribute('role', 'img'); c.setAttribute('aria-label', alt); f.append(c, Object.assign(document.createElement('figcaption'), { textContent: text })); $('#roll').append(f);
+  });
+}
 if (C.photos.length || album) {
   $('#photos').hidden = false;
   C.photos.forEach((src, i) => $('#roll').append(Object.assign(new Image(), { src, alt: `Ảnh tốt nghiệp của Trung Tín ${i + 1}` })));
@@ -121,6 +126,10 @@ const music = {
   },
   beat() {
     if (this.timer || !this.on) return; this.setup();
+    if (this.track) { // file nghe thử
+      if (!this.src) { this.src = Object.assign(this.ctx.createBufferSource(), { buffer: this.track, loop: true }); this.src.connect(this.ctx.destination); this.src.start(); }
+      this.ctx.resume(); this.timer = -1; return;
+    }
     this.ctx.resume(); this.t = this.ctx.currentTime + .1; this.i = 0; this.timer = setInterval(() => this.fill(this.ctx.currentTime + .4), 120);
   },
   hush() { clearInterval(this.timer); this.timer = 0; this.el?.pause(); this.ctx?.suspend(); },
@@ -165,6 +174,16 @@ const music = {
 let touched = false; // khách đã tự bật hoặc tắt nhạc
 $('#music').onclick = () => { touched = true; music.on ? music.stop() : music.start(); };
 tube.load();
+// Chỉ có trên bản xem: chọn một file nhạc trong máy để nghe thử cùng thiệp. File nằm lại trên máy, không gửi đi đâu.
+if (inClaude) {
+  const pick = document.createElement('label'), file = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a' }), say = document.createElement('span');
+  pick.id = 'thu'; say.textContent = 'Nghe thử: chọn file nhạc'; pick.append(say, file); $('#cover').append(pick);
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return; say.textContent = 'Đang mở nhạc…';
+    try { music.setup(); const t = await music.ctx.decodeAudioData(await f.arrayBuffer()); music.hush(); music.src?.stop(); music.src = null; music.track = t; say.textContent = 'Có nhạc rồi, gạt tua đi'; if (music.on) music.beat(); }
+    catch { say.textContent = 'File này không mở được, chọn file khác nha'; }
+  };
+}
 
 // ---------- Gạt tua mũ: t = 1 là bên phải, t = -1 là bên trái ----------
 const cover = $('#cover'), grab = $('#grab');
@@ -202,7 +221,7 @@ function open() {
 }
 // Trình duyệt chặn tiếng cho tới khi khách chạm vào trang, nên nhạc lên ngay ở lần chạm đầu tiên, chưa cần kéo tua.
 // Điện thoại chỉ cho phát tiếng khi nhấc ngón tay, nên lúc đó mở khoá thêm lần nữa.
-const wake = e => { if (!touched && !e.target.closest?.('#music')) { touched = true; music.start(); } if (!music.on) return; if (music.timer) music.ctx?.resume(); if (tube.state === 'san' && !tube.playing && !music.timer) tube.play(); if (music.el?.paused) music.el.play().catch(() => {}); };
+const wake = e => { if (!touched && !e.target.closest?.('#music, #thu')) { touched = true; music.start(); } if (!music.on) return; if (music.timer) music.ctx?.resume(); if (tube.state === 'san' && !tube.playing && !music.timer) tube.play(); if (music.el?.paused) music.el.play().catch(() => {}); };
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, wake, { passive: true, capture: true }));
 grab.onpointerdown = e => { if (done || S.load < 1) return; drag = true; x0 = e.clientX; grab.setPointerCapture(e.pointerId); };
 grab.onpointermove = e => { if (!drag) return; S.t = Math.max(-1, Math.min(1, 1 + (e.clientX - x0) / Math.min(innerWidth, 700) * 4)); if (S.t < -.35) open(); };
