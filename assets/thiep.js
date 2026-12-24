@@ -6,6 +6,7 @@ const pad = n => String(n).padStart(2, '0');
 // ---------- Nội dung ----------
 document.querySelectorAll('[data-c]').forEach(e => { e.textContent = C[e.dataset.c]; });
 const guest = new URLSearchParams(location.search).get('name'); if (guest?.trim()) $('#guest').textContent = guest.trim().slice(0, 80);
+$('#passname').textContent = $('#guest').textContent; if ($('#guest').textContent.length > 14) $('#passname').classList.add('long');
 if ($('#guest').textContent.length > 14) $('#guest').classList.add('long');
 // Lời mời: từng chữ sáng dần theo tay cuộn.
 C.letter.forEach(t => { const p = document.createElement('p'); t.split(' ').forEach(w => { const s = document.createElement('span'); s.textContent = w; p.append(s, ' '); }); $('#letter').append(p); });
@@ -22,6 +23,7 @@ if (C.photos.length) {
 }
 // Chữ khổ lớn: mỗi dòng được kéo vừa khít bề ngang.
 const fit = () => document.querySelectorAll('.wall').forEach(box => {
+  if (box.parentNode.id === 'cover') box.style.width = innerWidth < 820 ? Math.min(box.parentNode.clientWidth * .92, (box.parentNode.clientHeight - 225) * .69) + 'px' : '';
   const spans = [...box.children], row = getComputedStyle(box).flexDirection === 'row' && getComputedStyle(box).display === 'flex', size = e => parseFloat(getComputedStyle(e).fontSize);
   if (row) spans.forEach(e => { e.style.fontSize = '100px'; });
   const sum = spans.reduce((n, e) => n + e.offsetWidth, 0) + 20 * (spans.length - 1), set = spans.map(e => row ? 100 * box.clientWidth / sum : size(e) * box.clientWidth / e.offsetWidth);
@@ -31,9 +33,11 @@ const fit = () => document.querySelectorAll('.wall').forEach(box => {
 fit(); document.fonts?.ready.then(fit); document.fonts?.addEventListener?.('loadingdone', fit); addEventListener('resize', fit);
 
 // Chuyển động theo tay cuộn
+let S = { t: 1, burst: 0 };
 const words = [...document.querySelectorAll('#letter span')], letter = $('#letter');
 const scrub = () => {
-  if (still) return; const vh = innerHeight, a = letter.getBoundingClientRect(), k = (vh * .85 - a.top) / (a.height * .9);
+  if (still) { S.split = 1; return; } const vh = innerHeight, a = letter.getBoundingClientRect(), k = (vh * .85 - a.top) / (a.height * .9);
+  const c = $('#tach').getBoundingClientRect(), q = Math.max(0, Math.min(1, (-c.top / (c.height - vh) - .08) / .62)); S.split = q * q * (3 - 2 * q);
   words.forEach((w, i) => w.classList.toggle('dim', i / words.length > k));
 };
 addEventListener('scroll', scrub, { passive: true }); addEventListener('resize', scrub); scrub();
@@ -81,12 +85,17 @@ $('#music').onclick = () => music.on ? music.stop() : music.start();
 
 // ---------- Gạt tua mũ: t = 1 là bên phải, t = -1 là bên trái ----------
 const cover = $('#cover'), grab = $('#grab');
-let S = { t: 1, burst: 0 }, done = false, drag = false, x0 = 0;
+let done = false, drag = false, x0 = 0;
 try {
   S = window.makeCap(); document.body.classList.add('solid');
   const relay = () => { if (!done || cover.hidden) S.layout(); };
   relay(); document.fonts?.ready.then(() => setTimeout(relay, 60)); document.fonts?.addEventListener?.('loadingdone', () => setTimeout(relay, 60)); addEventListener('resize', () => setTimeout(relay, 60));
   document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { S.look(b.dataset.look); document.querySelectorAll('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b)); }; });
+  const tags = [...document.querySelectorAll('.tag')], wires = [...document.querySelectorAll('#wires path')];
+  S.tag = (at, k) => tags.forEach((el, i) => {
+    const show = Math.max(0, Math.min(1, (k - .35 - i * .12) / .3)), left = i !== 1, x = left ? el.offsetLeft + el.offsetWidth : el.offsetLeft, y = el.offsetTop + 14; el.style.opacity = wires[i].style.opacity = show;
+    wires[i].setAttribute('d', innerWidth < 820 ? `M${left ? el.offsetLeft : x + el.offsetWidth} ${i === 2 ? el.offsetTop - 8 : el.offsetTop + el.offsetHeight + 6}H${at[i][0].toFixed(1)}L${at[i][0].toFixed(1)} ${at[i][1].toFixed(1)}` : `M${x + (left ? 12 : -12)} ${y}H${(x + (at[i][0] - x) * .5).toFixed(1)}L${at[i][0].toFixed(1)} ${at[i][1].toFixed(1)}`);
+  });
   const E = new THREE.Vector3(), rows = [['X', 1, 0, 0], ['Y', 0, 1, 0], ['Z', 0, 0, 1]];
   S.axes = rot => { $('#axes').innerHTML = rows.map(([n, x, y, z]) => { E.set(x, y, z).applyEuler(rot); return [E.z, `<g opacity="${(.72 + E.z * .28).toFixed(2)}"><path d="M0 0 ${(E.x * 25).toFixed(1)} ${(-E.y * 25).toFixed(1)}" stroke="#fff" stroke-width="2"/><circle cx="${(E.x * 28).toFixed(1)}" cy="${(-E.y * 28).toFixed(1)}" r="9" fill="#fff"/><text x="${(E.x * 28).toFixed(1)}" y="${(-E.y * 28 + 4.5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="800" fill="#04060f">${n}</text></g>`]; }).sort((a, b) => a[0] - b[0]).map(a => a[1]).join(''); };
 } catch { document.body.classList.add('flat'); } // máy không có WebGL thì chỉ hiện chữ
@@ -106,6 +115,23 @@ grab.onpointerup = () => { if (!drag) return; drag = false; S.t < .2 ? open() : 
 grab.onpointercancel = () => { if (!drag) return; drag = false; S.t < .2 ? open() : run('t', 1, 400, out); };
 $('#open').onclick = open;
 
+// ---------- Thẻ khách mời ----------
+const pass = $('#pass'), card = pass.querySelector('.card'); let turn = 0, tx = 0, ty = 0, cx = 0, cy = 0;
+const aim = e => { const b = pass.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); };
+pass.onpointermove = aim; pass.onpointerleave = () => { tx = ty = 0; };
+pass.onclick = e => { turn += 180; if (still) card.style.transform = `rotateY(${turn}deg)`; else sparks(e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); };
+let seen = false, spin = 0; const eye = new IntersectionObserver(es => { const was = seen; seen = es[0].isIntersecting; if (seen && !was && !still) requestAnimationFrame(tilt); }); eye.observe(pass);
+function tilt(ms) {
+  if (!seen) return; const idle = tx || ty ? 0 : 1; cx += (tx + idle * Math.sin(ms / 1300) * .55 - cx) * .08; cy += (ty + idle * Math.cos(ms / 1700) * .4 - cy) * .08; spin += (turn - spin) * .09;
+  card.style.transform = `rotateX(${(-cy * 13).toFixed(2)}deg) rotateY(${(cx * 19 + spin).toFixed(2)}deg)`; card.style.setProperty('--x', (50 + cx * 50).toFixed(1) + '%'); requestAnimationFrame(tilt);
+}
+// Chạm vào đâu cũng bắn ra vài ngôi sao nhỏ.
+function sparks(x, y) {
+  if (still) return;
+  for (let i = 0; i < 9; i++) { const s = document.createElement('i'), a = Math.random() * 6.28, r = 50 + Math.random() * 90; s.className = 'spark'; s.style.cssText = `left:${x}px;top:${y}px`; document.body.append(s);
+    s.animate([{ transform: 'translate(-50%,-50%) scale(0)' }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px),calc(-50% + ${Math.sin(a) * r}px)) scale(${.6 + Math.random()}) rotate(120deg)`, offset: .6 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r * 1.2}px),calc(-50% + ${Math.sin(a) * r * 1.2 + 30}px)) scale(0) rotate(200deg)` }], { duration: 750 + Math.random() * 350, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => s.remove(); }
+}
+
 // ---------- Sổ lưu bút ----------
 const jsonp = params => new Promise((ok, no) => {
   const cb = `__wish_${Date.now()}_${Math.random().toString(36).slice(2)}`, el = document.createElement('script');
@@ -123,7 +149,7 @@ $('#form').onsubmit = async e => {
   if (!name || !text) return say('Bạn điền giúp Tín cả tên và lời chúc nha.');
   if (!save) return say('Sổ lưu bút chưa kết nối xong, bạn thử lại sau ít giây nha.');
   $('#send').disabled = true; say('Đang gửi...', true);
-  try { await save({ name, text, time: new Date().toISOString() }); e.target.reset(); say('Tín nhận được rồi, cảm ơn bạn nha!', true); }
+  try { await save({ name, text, time: new Date().toISOString() }); e.target.reset(); say('Tín nhận được rồi, cảm ơn bạn nha!', true); sparks(innerWidth / 2, innerHeight / 2); }
   catch (x) { say(`Chưa gửi được: ${x.message || x}`); }
   $('#send').disabled = false;
 };

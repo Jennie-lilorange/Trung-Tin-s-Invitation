@@ -78,12 +78,14 @@ window.makeCap = () => {
       parts.forEach((m, i) => { m.material = pick(base[i][1]); });
       parts[0].geometry = mode === 'luoi' ? boardNet : boardGeo; parts[1].geometry = mode === 'luoi' ? skullNet : skullGeo;
     });
-    num.children.forEach(m => { m.material = mode === 'dat' ? clay : [chrome, dark]; m.visible = mode !== 'luoi'; }); numNet.visible = mode === 'luoi';
+    extra.forEach(m => { m.material = pick(m.userData.mat); });
+    num.children.forEach(m => { m.material = mode === 'dat' ? clay : [silver, side]; m.visible = mode !== 'luoi'; }); numNet.visible = mode === 'luoi';
   }
 
   // Chữ khối: dựng từ nét chữ trong chu.js
-  const face = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .38, clearcoat: .6, clearcoatRoughness: .2, emissive: 0xffffff, emissiveIntensity: .55, envMapIntensity: .55 });
-  const side = new T.MeshPhysicalMaterial({ color: 0x3f8cff, metalness: 1, roughness: .2 });
+  const face = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .38, clearcoat: .6, clearcoatRoughness: .2, emissive: 0xffffff, emissiveIntensity: .95, envMapIntensity: .55 });
+  const side = new T.MeshPhysicalMaterial({ color: 0xb9d2ff, roughness: .3, emissive: 0x8fb6ff, emissiveIntensity: .42 });
+  const silver = new T.MeshPhysicalMaterial({ color: 0xf4f8ff, metalness: .82, roughness: .2, clearcoat: 1, emissive: 0xc4d8ff, emissiveIntensity: .3 });
   const glyph = (font, ch, depth, bevel) => {
     const path = new T.ShapePath();
     for (const [, op, args] of window.CHU[font][ch][1].matchAll(/([MLQ])([-\d ]+)/g)) { const a = args.trim().split(' ').map(n => n / 1000); op === 'M' ? path.moveTo(...a) : op === 'L' ? path.lineTo(...a) : path.quadraticCurveTo(...a); }
@@ -101,8 +103,8 @@ window.makeCap = () => {
         const adv = [...txt].map(ch => (ch === gap ? .19 : window.CHU.hep[ch][0] / 1000) - .03), total = adv.reduce((a, b) => a + b, 0), fix = r.width / em / total;
         [...txt].forEach((ch, i) => {
           if (ch !== gap) {
-            const m = new T.Mesh(cache[ch] ||= glyph('hep', ch, .3, .018), [face, side]); m.receiveShadow = m.castShadow = true;
-            m.scale.setScalar(em * u * f); m.position.set((r.left - box.left + x * em - box.width / 2) * u * f, (box.height / 2 - (r.top - box.top) - .829 * em) * u * f, -.3 * em * u * f);
+            const m = new T.Mesh(cache[ch] ||= glyph('hep', ch, .12, .014), [face, side]);
+            m.scale.setScalar(em * u * f); m.position.set((r.left - box.left + x * em - box.width / 2) * u * f, (box.height / 2 - (r.top - box.top) - .829 * em) * u * f, -.12 * em * u * f);
             m.userData = { p: m.position.clone(), a: Math.sin(i * 7.3 + r.top) , b: Math.cos(i * 4.1 + r.top) }; g0.add(m);
           }
           x += adv[i] * fix;
@@ -113,17 +115,63 @@ window.makeCap = () => {
   // Số 24
   const num = new T.Group(), numNet = new T.Group(); scene.add(num, numNet);
   ['2', '4'].forEach((ch, i) => {
-    const geo = glyph('rong', ch, .28, .045), x = i ? .0 : -.73, m = new T.Mesh(geo, [chrome, dark]); m.position.set(x, -.345, -.14); m.castShadow = m.receiveShadow = true; num.add(m);
+    const geo = glyph('rong', ch, .28, .045), x = i ? .0 : -.73, m = new T.Mesh(geo, [silver, side]); m.position.set(x, -.345, -.14); m.castShadow = m.receiveShadow = true; num.add(m);
     const e = new T.LineSegments(new T.EdgesGeometry(glyph('rong', ch, .33, .02), 12), new T.LineBasicMaterial({ color: 0xffffff })); e.position.copy(m.position); numNet.add(e);
   });
 
+  // ---------- Vật thể bay quanh mũ ----------
+  const pearl = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .3, clearcoat: 1, clearcoatRoughness: .1, emissive: 0xdfe9ff, emissiveIntensity: .25, side: T.DoubleSide });
+  const gloss = new T.MeshPhysicalMaterial({ color: 0x0070ff, roughness: .16, clearcoat: 1, clearcoatRoughness: .05, emissive: 0x0058e8, emissiveIntensity: .4 });
+  const sky = new T.MeshPhysicalMaterial({ color: 0x9cc6ff, roughness: .2, clearcoat: 1, emissive: 0x6aa4ff, emissiveIntensity: .25 });
+  const glass = new T.MeshPhysicalMaterial({ color: 0xd6e6ff, metalness: .3, roughness: .1, iridescence: 1, iridescenceIOR: 1.6, clearcoat: 1, emissive: 0x8fbaff, emissiveIntensity: .32 }); // bi ngọc trai
+  const extra = [], mk = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.userData.mat = mat; extra.push(m); return m; };
+  const group = (...ms) => { const k = new T.Group(); k.add(...ms); return k; };
+  const flat = (points, depth, bevel) => { const s = new T.Shape(points.map(a => new T.Vector2(...a))); const geo = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5 }); geo.center(); return geo; };
+  const starShape = new T.Shape(); starShape.moveTo(0, 1); [[1, 0], [0, -1], [-1, 0], [0, 1]].forEach(a => starShape.quadraticCurveTo(0, 0, ...a));
+  const starGeo = new T.ExtrudeGeometry(starShape, { depth: .05, curveSegments: 14, bevelEnabled: true, bevelThickness: .13, bevelSize: .05, bevelSegments: 5 }); starGeo.center();
+  const loop = s => new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, 0], [.2 * s, .17, .05], [.36 * s, .1, .02], [.3 * s, -.06, -.02]].map(a => new T.Vector3(...a)), true), 40, .035, 8);
+  const tail = s => new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, 0], [.08 * s, -.18, .05], [.2 * s, -.3, .02], [.22 * s, -.46, .06]].map(a => new T.Vector3(...a))), 24, .032, 8);
+  const helix = new T.CatmullRomCurve3(Array.from({ length: 70 }, (_, i) => new T.Vector3(Math.cos(i * .42) * .3, i * .018 - .62, Math.sin(i * .42) * .3)));
+  const make = {
+    bang: () => group(mk(new T.CylinderGeometry(.2, .2, 1.5, 48), pearl, 0, 0, 0, 0, 0, Math.PI / 2), ...[-.752, .752].flatMap(x => [.15, .095, .045].map(r => mk(new T.TorusGeometry(r, .011, 8, 40), sky, x, 0, 0, 0, Math.PI / 2))), mk(new T.CylinderGeometry(.213, .213, .15, 48), gloss, 0, 0, 0, 0, 0, Math.PI / 2), mk(loop(1), gloss, 0, .03, .22), mk(loop(-1), gloss, 0, .03, .22), mk(tail(1), gloss, 0, 0, .22), mk(tail(-1), gloss, 0, 0, .22), mk(new T.SphereGeometry(.065, 20, 14), gloss, 0, .02, .25)),
+    sao: () => group(mk(starGeo, silver)),
+    saoxanh: () => group(mk(starGeo, sky)),
+    bong: () => group(mk(new T.SphereGeometry(.5, 40, 28), glass)),
+    loxo: () => group(mk(new T.TubeGeometry(helix, 260, .055, 10), chrome)),
+    vong: () => group(mk(new T.TorusGeometry(.42, .16, 28, 64), gloss)),
+    contro: () => group(mk(flat([[0, .62], [.44, .16], [.2, .13], [.33, -.17], [.19, -.23], [.06, .07], [-.1, -.08]], .1, .04), pearl)),
+    truc: () => group(mk(new T.BoxGeometry(.2, .2, .2), pearl), ...[[gloss, 0, 0], [chrome, 0, -Math.PI / 2], [sky, Math.PI / 2, 0]].flatMap(([m, rx, rz]) => { const d = new T.Vector3(0, 1, 0).applyEuler(new T.Euler(rx, 0, rz)); return [mk(new T.CylinderGeometry(.035, .035, .6, 16), m, d.x * .38, d.y * .38, d.z * .38, rx, 0, rz), mk(new T.ConeGeometry(.12, .28, 28), m, d.x * .78, d.y * .78, d.z * .78, rx, 0, rz)]; })),
+    khung: () => { const e = .42, out = []; for (const a of [-e, e]) for (const b of [-e, e]) { out.push(mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, 0, b), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, 0, a, b, 0, 0, Math.PI / 2), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, b, 0, Math.PI / 2)); for (const c of [-e, e]) out.push(mk(new T.BoxGeometry(.11, .11, .11), pearl, a, b, c)); } out.push(mk(new T.SphereGeometry(.24, 32, 22), gloss)); return group(...out); }
+  };
+  // [loại, ngang, dọc, sâu, cỡ, xoay x, xoay y, xoay z]; ngang và dọc tính theo nửa khung hình, riêng cho điện thoại và máy tính
+  const SETS = {
+    cover: { m: [['bang', -.52, -.68, 1.6, .46, .3, .5, .5], ['sao', .9, .37, 1, .13, 0, .3, .1], ['saoxanh', -.93, .36, 1, .09, 0, .5, 0], ['bong', .86, -.3, 1.4, .34, 0, 0, 0], ['loxo', .8, -.68, .9, .32, .5, .2, .7], ['contro', .26, -.74, 1.9, .32, .1, -.4, .1], ['vong', -.9, -.02, 1.3, .2, .8, .5, 0], ['truc', .9, .04, 1.2, .2, .4, .7, 0], ['khung', -.86, -.36, 1, .22, .5, .6, .1]],
+      d: [['bang', -.6, -.28, 1.2, .8, .3, .5, .45], ['sao', .55, -.02, .8, .3, 0, .4, .1], ['saoxanh', -.36, .1, 1, .14, 0, .5, 0], ['bong', .4, -.62, 1.6, .5, 0, 0, 0], ['bong', -.86, .02, .6, .5, 0, 0, 0], ['loxo', .84, -.18, .6, .56, .5, .2, .7], ['contro', .5, -.34, 1.7, .5, .1, -.4, .1], ['vong', -.33, -.62, 1.4, .44, .8, .5, 0], ['truc', -.8, -.52, 1, .46, .4, .7, 0], ['khung', .68, -.42, .3, .5, .5, .6, .1]] },
+    hero: { m: [['sao', -.8, .3, .6, .16, 0, .4, .1], ['bong', .74, .56, .4, .36, 0, 0, 0], ['loxo', .8, -.42, .8, .28, .5, .2, .7], ['vong', -.82, -.36, .8, .26, .8, .5, 0], ['saoxanh', .36, .74, 0, .1, 0, .3, 0]],
+      d: [['bang', .88, -.3, .2, .55, .3, .5, .6], ['sao', .1, .56, .2, .22, 0, .4, .1], ['bong', .86, .56, .4, .5, 0, 0, 0], ['loxo', .16, -.02, -.4, .4, .5, .2, .7], ['vong', .62, .8, -.8, .36, .8, .5, 0], ['contro', .74, -.42, 1, .4, .1, -.4, .1], ['saoxanh', .34, .82, 0, .12, 0, .3, 0]] },
+    tach: { m: [['bong', -.7, .1, -1, .4, 0, 0, 0], ['sao', .78, -.1, -.6, .14, 0, .4, 0]], d: [['bong', -.4, .5, -1.4, .7, 0, 0, 0], ['sao', .42, .62, -.6, .2, 0, .4, 0], ['vong', -.5, -.55, -1, .4, .8, .5, 0], ['truc', .52, -.6, -.6, .4, .4, .7, 0]] },
+    foot: { m: [['bang', -.55, -.1, 1, .42, .3, .5, .5], ['sao', .8, .02, .4, .16, 0, .3, .1], ['bong', .1, -.02, .4, .3, 0, 0, 0]], d: [['bang', -.72, -.34, .8, .75, .3, .5, .45], ['sao', .74, -.12, .4, .26, 0, .4, .1], ['bong', .82, -.58, .8, .6, 0, 0, 0], ['loxo', -.84, -.02, .2, .46, .5, .2, .7], ['truc', .58, -.72, 1, .4, .4, .7, 0]] }
+  };
+  const pool = {}; let nth = 0;
+  const props = {};
+  for (const v in SETS) for (const d of ['m', 'd']) props[v + d] = SETS[v][d].map(def => { const n = def[0]; pool[n] ||= make[n](); const k = pool[n].clone(true); k.traverse(m => { if (m.isMesh) { m.userData = { mat: m.userData.mat || m.material }; extra.push(m); } }); k.userData = { def, i: nth++ }; k.visible = false; scene.add(k); return k; });
+
+  // Vòng chữ 3D quay quanh mũ
+  const halo = new T.Group(); scene.add(halo);
+  { const text = 'TỐT NGHIỆP 24.01.2027 * '.repeat(3), em = .3, wide = ch => ch === '*' ? .8 : ch === ' ' ? .24 : window.CHU.hep[ch][0] / 1000 + .02, total = [...text].reduce((a, c) => a + wide(c), 0); let at = 0;
+    halo.userData.r = 1.78; const size = Math.PI * 2 * halo.userData.r / total;
+    for (const ch of text) { const w = wide(ch), a = (at + w / 2) / total * Math.PI * 2; at += w; if (ch === ' ') continue;
+      const m = ch === '*' ? mk(starGeo, silver) : new T.Mesh(cache['h' + ch] ||= glyph('hep', ch, .1, .014).translate(-(w - .02) / 2, -.35, 0), pearl);
+      if (ch !== '*') { m.userData.mat = pearl; extra.push(m); } m.scale.setScalar(ch === '*' ? size * .36 : size); m.position.set(Math.sin(a) * halo.userData.r, 0, Math.cos(a) * halo.userData.r); m.rotation.y = a; halo.add(m); } }
+
   // Sàn lưới, mờ dần ra xa
-  const gp = [], gc = [], R = 8, step = .6, fade = (x, z) => Math.max(0, 1 - Math.hypot(x, z) / R) ** 1.4 * .75;
-  for (let a = -R; a <= R + .01; a += step) for (let b = -R; b < R - .01; b += step) for (const [x, z, x2, z2] of [[a, b, a, b + step], [b, a, b + step, a]]) { gp.push(x, 0, z, x2, 0, z2); gc.push(.25, .45, 1, fade(x, z), .25, .45, 1, fade(x2, z2)); }
+  const gp = [], gc = [], R = 8, step = .6, fade = (x, z) => Math.max(0, 1 - Math.hypot(x, z) / R) ** 1.4 * .7;
+  for (let a = -R; a <= R + .01; a += step) for (let b = -R; b < R - .01; b += step) for (const [x, z, x2, z2] of [[a, b, a, b + step], [b, a, b + step, a]]) { gp.push(x, 0, z, x2, 0, z2); gc.push(.8, .9, 1, fade(x, z), .8, .9, 1, fade(x2, z2)); }
   const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); fg.setAttribute('color', new T.Float32BufferAttribute(gc, 4));
   const floor = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); scene.add(floor);
 
-  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
+  numNet.visible = false;
+  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
   stages.filter(s => s.view === 'hero' || s.view === 'date').forEach(s => {
     let x = 0, y = 0; const el = s.el;
@@ -138,6 +186,14 @@ window.makeCap = () => {
     crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = s.view !== 'date'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
     for (const n in walls) walls[n].visible = n === s.view;
     if (!s.drag) { s.ry += s.vy; s.vy *= .95; s.rx *= .96; }
+    const set = s.view + (w < 820 ? 'm' : 'd'), e2 = s.view === 'cover' ? S.burst ** 2 : 0;
+    for (const n in props) for (const k of props[n]) {
+      if (!(k.visible = n === set)) continue; const [, a, b, z, size, rx, ry, rz] = k.userData.def, i = k.userData.i, f = (9 - z) / 9, deep = .5 + z * .35;
+      k.scale.setScalar(size * (w < 820 ? 1 : Math.min(1, w / h / 1.4)));
+      k.position.set((a * W / 2 + mx * .16 * deep) * f * (1 + e2 * 3), (b * H / 2 - my * .12 * deep + Math.sin(y * .7 + i * 1.7) * .07 + go * deep * .9) * f * (1 + e2 * 3), z + e2 * 4);
+      k.rotation.set(rx + Math.sin(y * .5 + i) * .25 + go * .8, ry + y * (i % 2 ? .35 : -.3) * (k.userData.def[0] === 'contro' ? 0 : 1) + mx * .3, rz + Math.sin(y * .6 + i * 2) * .12 + e2 * 3);
+    }
+    halo.visible = s.view === 'hero'; board.position.y = 0; skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0);
     const letters = walls[s.view];
     if (letters) {
       const e = s.view === 'cover' ? S.burst ** 2 : 0, sway = still ? 0 : 1;
@@ -147,13 +203,18 @@ window.makeCap = () => {
     if (s.view === 'date') {
       const k = Math.min(W * .84 / 1.5, H * .98); num.scale.setScalar(k); numNet.scale.setScalar(k); num.position.set(0, 0, -.4); numNet.position.copy(num.position);
       num.rotation.set(-.08 + my * .12 + s.rx + go * .5, -.38 + mx * .25 + s.ry + go * 1.1 + Math.sin(y * .6) * .1, 0); numNet.rotation.copy(num.rotation);
+    } else if (s.view === 'tach') {
+      const e = S.split, k = Math.min(W * (w < 820 ? .74 : .4), H * .5) / 2.83; cap.scale.setScalar(k); cap.position.set(0, (w < 820 ? -.13 : -.06) * H, 0);
+      cap.rotation.set(.42 + my * .1 - e * .12, -.5 + e * 1.5 + mx * .2 + Math.sin(y * .5) * .06, .06);
+      board.position.y = e * .55; knob.position.y = .055 + e * 1.35; skull.position.y = -e * .62; s.off = e * .98;
     } else if (s.view === 'cover') {
-      const b = S.burst, e = b * b * (3 - 2 * b), k = Math.min(W * .9, H * (w < 820 ? .8 : .7)) / 2.83;
-      cap.scale.setScalar(k * (1 + 11 * e * e)); cap.position.set(0, H * (w < 820 ? -.03 : -.1) * (1 - e), 0);
+      const b = S.burst, e = b * b * (3 - 2 * b), k = Math.min(W * (w < 820 ? .76 : .9), H * (w < 820 ? .8 : .7)) / 2.83;
+      cap.scale.setScalar(k * (1 + 11 * e * e)); cap.position.set(0, H * (w < 820 ? -.15 : -.1) * (1 - e), 0);
       cap.rotation.set(.52 + my * .16 + Math.sin(y * .8) * .03 + e * (Math.PI / 2 - .52), mx * .3 + Math.sin(y * .5) * .1 + e * 1.4, Math.sin(y * .65) * .04 * (1 - e));
     } else if (s.view === 'hero') {
-      cap.scale.setScalar(Math.min(W, H) * (w < 820 ? .92 : .8) / 2.83); const X = w < 820 ? 0 : W * .2; cap.position.set(X, H * (w < 820 ? .03 : .09) + Math.sin(y * .9) * .05, 0);
+      cap.scale.setScalar(Math.min(W, H) * (w < 820 ? .64 : .56) / 2.83); const X = w < 820 ? 0 : W * .2; cap.position.set(X, H * (w < 820 ? .03 : .09) + Math.sin(y * .9) * .05, 0);
       cap.rotation.set(.5 + go * .9 + my * .14 + s.rx, .55 + mx * .3 + go * 3.4 + Math.sin(y * .4) * .12 + s.ry, -.3 + go * .4);
+      halo.scale.copy(cap.scale); halo.position.copy(cap.position); halo.rotation.set(.34 + my * .1 + s.rx * .5, 0, -.2 + go * .3); halo.rotateY(-y * .32 + s.ry * .6 + go * 1.5);
       floor.position.set(X, -H * .36, -1.8); floor.rotation.y = .5 + s.ry * .5 + go * .8; S.axes?.(cap.rotation);
     } else {
       const k = Math.min(W * .56, H * .62) / 2.83, lift = -H * .16; cap.scale.setScalar(k); cap.position.set(0, lift + go * .5 + Math.sin(y * .8) * .05, .4); cap.rotation.set(.62 + my * .12, -.35 + mx * .3 + go * 2.2, .2);
@@ -172,6 +233,10 @@ window.makeCap = () => {
       if (first && s.view !== 'date') {
         swing(cap.rotation, (lastT - t) * 14 + Math.sin(time * 1.1) * .05); lastT = t; first = false;
         crowd.forEach(k => { k.children[3].geometry = cord.geometry; k.children[4].position.copy(tassel.position); k.children[4].quaternion.copy(tassel.quaternion); });
+      }
+      if (s.view === 'tach') {
+        cord.position.y = s.off; tassel.position.y += s.off; cap.updateMatrixWorld();
+        S.tag?.([[knob, 0, 0, 0], [board, .8, 0, .8], [skull, .62, -.3, 0]].map(([m, x, yy, z]) => { tmp.set(x, yy, z).applyMatrix4(m.matrixWorld).project(cam); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; }), S.split);
       }
       gl.render(scene, cam); s.ctx.clearRect(0, 0, pw, ph); s.ctx.drawImage(gl.domElement, 0, 0);
     }

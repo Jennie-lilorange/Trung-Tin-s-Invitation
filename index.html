@@ -18,8 +18,8 @@
 <section id="cover" aria-label="Bìa thiệp">
   <div class="wall" role="heading" aria-level="1" aria-label="Huỳnh Trung Tín"><span>HUỲNH</span><span>TRUNG</span><span>TÍN</span></div>
   <canvas data-view="cover" id="grab" role="img" aria-label="Mũ cử nhân chrome với tua mũ xanh"></canvas>
-  <div class="top"><p>Thiệp mời<br>lễ tốt nghiệp</p><p>24.01<br>2027</p></div>
-  <div class="foot"><p>Chủ nhật, <span data-c="time">15:15 - 17:30</span><br>Hutech Khu E</p><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
+  <div class="top"><p>Thiệp mời<br>lễ tốt nghiệp</p><p>Chủ nhật, 24.01.2027<br><span data-c="time">15:15 - 17:30</span></p></div>
+  <div class="foot"><p>Hutech Khu E</p><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
 </section>
 
 <main id="card" inert>
@@ -31,6 +31,19 @@
   </header>
 
   <section class="letter" id="letter"></section>
+
+  <section class="tach" id="tach"><div class="stick">
+    <h2>Giải phẫu một chiếc mũ tốt nghiệp</h2>
+    <canvas data-view="tach" role="img" aria-label="Mũ cử nhân 3D tách rời từng phần khi cuộn"></canvas>
+    <svg id="wires" aria-hidden="true"><path/><path/><path/></svg>
+    <div class="tag"><b>Tua mũ</b>Gạt một cái là tốt nghiệp</div><div class="tag"><b>Mặt mũ</b>Đã render rất kỹ</div><div class="tag"><b>Vành mũ</b>Đủ rộng cho mọi ý tưởng</div>
+  </div></section>
+
+  <section class="pass"><div><h2>Thẻ khách mời của bạn</h2><p>Nghiêng thẻ để xem ánh hologram, chạm để lật.</p></div>
+    <button type="button" id="pass" aria-label="Thẻ khách mời, chạm để lật"><span class="card">
+      <span class="side front"><span class="row"><b>Lễ tốt nghiệp</b><b>2027</b></span><span class="who"><small>Khách mời</small><strong id="passname"></strong></span><span class="row end"><span>24.01.2027<br><span data-c="time">15:15 - 17:30</span></span><span>Huỳnh Trung Tín<br>Hutech Khu E</span></span><i class="foil"></i></span>
+      <span class="side back"><strong>24.01</strong><span>Sân trường Khu E, Trường Đại học Hutech. Hẹn gặp bạn nha!</span><i class="foil"></i></span>
+    </span></button></section>
 
   <section class="date">
     <div class="huge" id="huge" aria-hidden="true"><b>24</b><canvas data-view="date"></canvas></div>
