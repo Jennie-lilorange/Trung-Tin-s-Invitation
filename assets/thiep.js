@@ -249,7 +249,7 @@ $('#keep').onclick = async e => {
   const who = guest || plain; let words2 = who.split(' '), lines = [who];
   x.font = '900 extra-condensed 230px Archivo, Arial, sans-serif';
   if (x.measureText(who).width > 1150 && words2.length > 1) { let best = 1e9; for (let i = 1; i < words2.length; i++) { const a = words2.slice(0, i).join(' '), b = words2.slice(i).join(' '), m = Math.max(x.measureText(a).width, x.measureText(b).width); if (m < best) { best = m; lines = [a, b]; } } }
-  type('Khách mời danh dự', W / 2, lines.length > 1 ? 176 : 222, 44, '700', '#fff', 'center'); let y = lines.length > 1 ? 176 : 222; const big = lines.length > 1 ? 168 : 230;
+  type('Thân gửi', W / 2, lines.length > 1 ? 176 : 222, 44, '700', '#fff', 'center'); let y = lines.length > 1 ? 176 : 222; const big = lines.length > 1 ? 168 : 230;
   lines.forEach((l, i) => { y += i ? big * .98 : big * .98 + 6; type(l, W / 2, y, big, '900 extra-condensed', '#fff', 'center', 920); });
   if (nick) { y += 94; type(nick, W / 2, y, 68, '800 condensed', '#fff', 'center', 860); }
   // Vé mời: hai nửa, khuyết tròn ở đường xé
