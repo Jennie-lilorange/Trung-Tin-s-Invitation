@@ -204,7 +204,7 @@ let many = 1; const jsay = (t, ok) => { $('#jsay').textContent = t; $('#jsay').c
 $('#less').onclick = () => people(many - 1); $('#moreppl').onclick = () => people(many + 1);
 const answer = coming => {
   const name = $('#jname').value.trim(); if (!name) return jsay('Bạn cho Tín xin tên nha.');
-  sending([$('#yes'), $('#no')], jsay, async st => { await st.add('rsvp', { name, coming: coming ? 'Có' : 'Không', people: coming ? many : 0, time: stamp() }); jsay(coming ? `Tuyệt! Hẹn gặp ${many > 1 ? `${many} người` : name} ngày 24.01 nha.` : 'Tiếc quá, hẹn bạn dịp khác nha. Bạn vẫn có thể để lại lời chúc bên dưới.', true); if (coming) sparks(innerWidth / 2, innerHeight / 2); });
+  sending([$('#yes'), $('#no')], jsay, async st => { await st.add('rsvp', { name, coming: coming ? 'Có' : 'Không', people: coming ? many : 0, time: stamp() }); jsay(coming ? `Aydooo! Hẹn gặp ${many > 1 ? `${many} người` : name} ngày 24.01 nha.` : 'Tiếc quá, hẹn bạn dịp khác nha. Bạn vẫn có thể để lại lời chúc bên dưới.', true); if (coming) sparks(innerWidth / 2, innerHeight / 2); });
 };
 $('#join').onsubmit = e => { e.preventDefault(); answer(true); }; $('#no').onclick = () => answer(false);
 
