@@ -93,7 +93,7 @@ const tube = {
   state: C.youtube?.id && !inClaude ? 'tai' : 'hong', // tai: đang tải, san: sẵn sàng, hong: không dùng được
   load() {
     if (this.state === 'hong') return; $('#tenbai').textContent = C.youtube.title; $('#casi').textContent = `Nhạc nền: ${C.youtube.by}`; $('#bai').hidden = false;
-    window.onYouTubeIframeAPIReady = () => { this.player = new YT.Player('yt', { width: '100%', height: '100%', videoId: C.youtube.id, playerVars: { playsinline: 1, loop: 1, playlist: C.youtube.id, rel: 0 }, events: { onReady: () => { if (this.state === 'hong') return; this.state = 'san'; if (music.on) this.play(); }, onStateChange: e => this.change(e.data), onError: () => this.fail(), onAutoplayBlocked: () => { if (music.on) music.beat(); } } }); };
+    window.onYouTubeIframeAPIReady = () => { this.player = new YT.Player('yt', { width: '100%', height: '100%', videoId: C.youtube.id, playerVars: { playsinline: 1, loop: 1, playlist: C.youtube.id, start: C.youtube.start || 0, rel: 0 }, events: { onReady: () => { if (this.state === 'hong') return; this.state = 'san'; if (music.on) this.play(); }, onStateChange: e => this.change(e.data), onError: () => this.fail(), onAutoplayBlocked: () => { if (music.on) music.beat(); } } }); };
     document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api', onerror: () => this.fail() }));
   },
   play() {
