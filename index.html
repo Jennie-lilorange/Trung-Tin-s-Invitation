@@ -6,7 +6,15 @@
 <title>Trung Tín tốt nghiệp</title>
 <meta name="claude:search" content="Thiệp mời tốt nghiệp điện tử của Huỳnh Trung Tín với mũ cử nhân chrome 3D, chữ khổ lớn trên nền xanh cobalt và đen. Gạt tua mũ để mở thiệp, xem ngày giờ, đếm ngược, lịch, bản đồ và gửi lời chúc. Graduation invitation, e-card.">
 <meta name="description" content="Mời bạn đến lễ tốt nghiệp của Huỳnh Trung Tín, Chủ nhật 24/01/2027 tại Hutech Khu E.">
-<meta name="theme-color" content="#04060f">
+<meta name="theme-color" content="#1440ff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Thiệp mời lễ tốt nghiệp Huỳnh Trung Tín">
+<meta property="og:description" content="Chủ nhật 24.01.2027, 15:15 - 17:30, Hutech Khu E. Bấm vào để mở thiệp.">
+<!-- Có link Netlify thì đổi thành địa chỉ đầy đủ, ví dụ https://ten-web.netlify.app/assets/xem-truoc.jpg -->
+<meta property="og:image" content="assets/xem-truoc.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
@@ -19,14 +27,14 @@
   <div class="wall" role="heading" aria-level="1" aria-label="Huỳnh Trung Tín"><span>HUỲNH</span><span>TRUNG</span><span>TÍN</span></div>
   <canvas data-view="cover" id="grab" role="img" aria-label="Mũ cử nhân chrome với tua mũ xanh"></canvas>
   <div class="top"><p>Thiệp mời<br>lễ tốt nghiệp</p><p>Chủ nhật, 24.01.2027<br><span data-c="time">15:15 - 17:30</span></p></div>
-  <div class="foot"><p>Hutech Khu E</p><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
+  <div class="foot"><p>Hutech Khu E</p><div id="load"><b>Đang render</b><span id="pct">0%</span><i></i></div><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
 </section>
 
 <main id="card" inert>
   <header class="hero">
     <canvas data-view="hero" role="img" aria-label="Mũ cử nhân 3D, kéo để xoay"></canvas>
     <div class="view"><svg id="axes" viewBox="-40 -40 80 80" width="72" height="72" aria-hidden="true"></svg><div role="group" aria-label="Kiểu hiển thị 3D"><button type="button" data-look="chrome" aria-pressed="true"><i></i>Chrome</button><button type="button" data-look="dat" aria-pressed="false"><i></i>Đất sét</button><button type="button" data-look="luoi" aria-pressed="false"><i></i>Lưới</button></div></div>
-    <div class="to"><p>Thân mời</p><strong id="guest">Anh/Chị/Em/Bạn và Gia đình</strong><p>đến chung vui trong ngày tốt nghiệp của Huỳnh Trung Tín</p></div>
+    <div class="to"><p id="hello">Thân mời</p><strong id="guest">Anh/Chị/Em/Bạn và Gia đình</strong><p id="invite">đến chung vui trong ngày tốt nghiệp của Huỳnh Trung Tín</p><a class="btn" id="go" hidden href="https://www.google.com/maps/dir/?api=1&amp;destination=10.855107%2C106.785100" target="_blank" rel="noopener">Chỉ đường tới Khu E</a></div>
     <dl><div><dt>Ngày</dt><dd>24.01.27</dd></div><div><dt>Giờ</dt><dd data-c="time">15:15 - 17:30</dd></div><div><dt>Nơi gặp</dt><dd>Hutech Khu E</dd></div></dl>
   </header>
 
@@ -39,7 +47,7 @@
     <div class="tag"><b>Tua mũ</b>Gạt một cái là tốt nghiệp</div><div class="tag"><b>Mặt mũ</b>Đã render rất kỹ</div><div class="tag"><b>Vành mũ</b>Đủ rộng cho mọi ý tưởng</div>
   </div></section>
 
-  <section class="pass"><div><h2>Thẻ khách mời của bạn</h2><p>Nghiêng thẻ để xem ánh hologram, chạm để lật.</p></div>
+  <section class="pass"><div><h2>Thẻ khách mời của bạn</h2><p>Nghiêng thẻ để xem ánh hologram, chạm để lật.</p><button class="btn" id="keep" type="button">Lưu thẻ thành ảnh</button></div>
     <button type="button" id="pass" aria-label="Thẻ khách mời, chạm để lật"><span class="card">
       <span class="side front"><span class="row"><b>Lễ tốt nghiệp</b><b>2027</b></span><span class="who"><small>Khách mời</small><strong id="passname"></strong></span><span class="row end"><span>24.01.2027<br><span data-c="time">15:15 - 17:30</span></span><span>Huỳnh Trung Tín<br>Hutech Khu E</span></span><i class="foil"></i></span>
       <span class="side back"><strong>24.01</strong><span>Sân trường Khu E, Trường Đại học Hutech. Hẹn gặp bạn nha!</span><i class="foil"></i></span>
@@ -55,7 +63,21 @@
 
   <section class="place"><div id="map"></div><div class="where"><h2>Hutech<br>Khu E</h2><p data-c="place"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=10.855107%2C106.785100" target="_blank" rel="noopener">Mở Google Maps</a></div></section>
 
-  <section class="photos" id="photos" hidden><h2>Trung Tín, bản chính thức</h2><div id="roll" tabindex="0" aria-label="Ảnh của Tín"></div></section>
+  <section class="guide" id="guide" hidden><h2>Đến nơi thì làm gì?</h2><div id="tips"></div></section>
+
+  <section class="rsvp" id="rsvp">
+    <h2>Bạn đến được không?</h2>
+    <form id="join" novalidate><label for="jname">Tên của bạn</label><input id="jname" maxlength="60" autocomplete="name">
+      <div class="num" role="group" aria-label="Số người đi cùng, tính cả bạn"><span>Số người, tính cả bạn</span><button type="button" id="less" aria-label="Bớt một người">−</button><output id="many">1</output><button type="button" id="moreppl" aria-label="Thêm một người">+</button></div>
+      <p id="jsay" role="status"></p><div class="two"><button class="btn" id="yes">Mình sẽ đến</button><button class="btn line" id="no" type="button">Tiếc quá, mình bận</button></div></form>
+  </section>
+
+  <section class="game" id="game"><canvas data-view="game" role="img" aria-label="Trò chơi tung mũ"></canvas>
+    <div class="hud"><h2>Tung mũ</h2><p id="high" aria-live="off">0,0 m</p><p id="tip">Bấm nút để tung. Khi mũ rơi, canh vòng tròn thu nhỏ rồi chạm để tung cao hơn.</p></div>
+    <div class="end"><p id="best"></p><button class="btn" id="play" type="button">Tung mũ</button><form id="rank" hidden><input id="rname" maxlength="30" placeholder="Tên của bạn" aria-label="Tên để ghi vào bảng điểm"><button class="btn">Ghi điểm</button></form><ol id="top"></ol></div>
+  </section>
+
+  <section class="photos" id="photos" hidden><h2 id="phead">Trung Tín, bản chính thức</h2><div id="roll" tabindex="0" aria-label="Ảnh của Tín"></div><a class="btn" id="album" hidden target="_blank" rel="noopener">Góp ảnh chụp chung</a></section>
 
   <section class="book" id="book">
     <h2>Nhắn Tín vài dòng</h2>
@@ -68,6 +90,7 @@
 <script src="assets/three.js"></script>
 <script src="assets/chu.js"></script>
 <script src="assets/cap.js"></script>
+<dialog id="shot" aria-label="Ảnh thẻ khách mời"><img id="png" alt="Thẻ khách mời của bạn"><p>Nhấn giữ vào ảnh để lưu về máy.</p><div class="two"><button class="btn" id="share" type="button" hidden>Chia sẻ</button><button class="btn line" id="shut" type="button">Đóng</button></div></dialog>
 <script src="assets/config.js"></script>
 <script src="assets/thiep.js"></script>
 </body>

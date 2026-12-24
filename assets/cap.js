@@ -35,9 +35,19 @@ window.makeCap = () => {
   const boardGeo = plate(72), boardNet = plate(14);
 
   const cap = new T.Group(), board = new T.Mesh(boardGeo, chrome); board.rotation.y = Math.PI / 4; cap.add(board);
-  const prof = [[.6, .02], [.62, -.2], [.665, -.55], [.68, -.62], [.665, -.645], [.64, -.62], [.6, -.3], [.58, 0]].map(a => new T.Vector2(...a));
+  const prof = [[.6, -.04], [.62, -.2], [.665, -.55], [.68, -.62], [.665, -.645], [.64, -.62], [.6, -.3], [.58, -.06]].map(a => new T.Vector2(...a));
   const skullGeo = new T.LatheGeometry(prof, 72), skullNet = new T.LatheGeometry(prof, 28), skull = new T.Mesh(skullGeo, dark); cap.add(skull);
   const knob = new T.Mesh(new T.SphereGeometry(.085, 32, 20), silk); knob.scale.y = .5; knob.position.y = .055; cap.add(knob);
+
+  // Tên khách khắc trên mặt mũ, uốn theo độ cong của mặt mũ.
+  const ink = document.createElement('canvas'); ink.width = 1024; ink.height = 256; const inkMap = new T.CanvasTexture(ink); inkMap.colorSpace = T.SRGBColorSpace; inkMap.anisotropy = 8;
+  const tagGeo = new T.PlaneGeometry(1.5, .375, 40, 12); tagGeo.rotateX(-Math.PI / 2); { const a = tagGeo.attributes.position, r = Math.SQRT1_2; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i) - .43, u = (x - z) * r, w = (x + z) * r; a.setXYZ(i, x, .049 - .13 * u * u * w * w - .02 * (u * u + w * w), z); } tagGeo.computeVertexNormals(); }
+  const etched = new T.Mesh(tagGeo, new T.MeshPhysicalMaterial({ map: inkMap, transparent: true, roughness: .35, metalness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); etched.rotation.y = -Math.PI / 4; board.add(etched);
+  function engrave(name) {
+    const c = ink.getContext('2d'); c.clearRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; let px = 190; const font = () => { c.font = `900 ${px}px Archivo, Arial, sans-serif`; if ('fontStretch' in c) c.fontStretch = 'condensed'; }; font(); const text = name.toUpperCase();
+    while (px > 54 && c.measureText(text).width > 960) { px -= 6; font(); }
+    c.fillStyle = '#ffffff'; c.fillText(text, 515, 143); c.fillStyle = '#0a2fd0'; c.fillText(text, 512, 138); inkMap.needsUpdate = true;
+  }
 
   // Tua mũ
   const cord = new T.Mesh(undefined, silk); cap.add(cord);
@@ -79,6 +89,7 @@ window.makeCap = () => {
       parts[0].geometry = mode === 'luoi' ? boardNet : boardGeo; parts[1].geometry = mode === 'luoi' ? skullNet : skullGeo;
     });
     extra.forEach(m => { m.material = pick(m.userData.mat); });
+    for (const n in walls) walls[n].children.forEach(m => { m.material = mode === 'luoi' ? net : mode === 'dat' ? clay : [face, side]; });
     num.children.forEach(m => { m.material = mode === 'dat' ? clay : [silver, side]; m.visible = mode !== 'luoi'; }); numNet.visible = mode === 'luoi';
   }
 
@@ -150,11 +161,12 @@ window.makeCap = () => {
     hero: { m: [['sao', -.8, .3, .6, .16, 0, .4, .1], ['bong', .74, .56, .4, .36, 0, 0, 0], ['loxo', .8, -.42, .8, .28, .5, .2, .7], ['vong', -.82, -.36, .8, .26, .8, .5, 0], ['saoxanh', .36, .74, 0, .1, 0, .3, 0]],
       d: [['bang', .88, -.3, .2, .55, .3, .5, .6], ['sao', .1, .56, .2, .22, 0, .4, .1], ['bong', .86, .56, .4, .5, 0, 0, 0], ['loxo', .16, -.02, -.4, .4, .5, .2, .7], ['vong', .62, .8, -.8, .36, .8, .5, 0], ['contro', .74, -.42, 1, .4, .1, -.4, .1], ['saoxanh', .34, .82, 0, .12, 0, .3, 0]] },
     tach: { m: [['bong', -.7, .1, -1, .4, 0, 0, 0], ['sao', .78, -.1, -.6, .14, 0, .4, 0]], d: [['bong', -.4, .5, -1.4, .7, 0, 0, 0], ['sao', .42, .62, -.6, .2, 0, .4, 0], ['vong', -.5, -.55, -1, .4, .8, .5, 0], ['truc', .52, -.6, -.6, .4, .4, .7, 0]] },
+    game: { m: [], d: [] },
     foot: { m: [['bang', -.55, -.1, 1, .42, .3, .5, .5], ['sao', .8, .02, .4, .16, 0, .3, .1], ['bong', .1, -.02, .4, .3, 0, 0, 0]], d: [['bang', -.72, -.34, .8, .75, .3, .5, .45], ['sao', .74, -.12, .4, .26, 0, .4, .1], ['bong', .82, -.58, .8, .6, 0, 0, 0], ['loxo', -.84, -.02, .2, .46, .5, .2, .7], ['truc', .58, -.72, 1, .4, .4, .7, 0]] }
   };
   const pool = {}; let nth = 0;
   const props = {};
-  for (const v in SETS) for (const d of ['m', 'd']) props[v + d] = SETS[v][d].map(def => { const n = def[0]; pool[n] ||= make[n](); const k = pool[n].clone(true); k.traverse(m => { if (m.isMesh) { m.userData = { mat: m.userData.mat || m.material }; extra.push(m); } }); k.userData = { def, i: nth++ }; k.visible = false; scene.add(k); return k; });
+  for (const v in SETS) for (const d of ['m', 'd']) props[v + d] = SETS[v][d].map(def => { const n = def[0]; pool[n] ||= make[n](); const k = pool[n].clone(true); k.traverse(m => { if (m.isMesh) { m.userData = { mat: m.material }; extra.push(m); } }); k.userData = { def, i: nth++ }; k.visible = false; scene.add(k); return k; });
 
   // Vòng chữ 3D quay quanh mũ
   const halo = new T.Group(); scene.add(halo);
@@ -164,6 +176,10 @@ window.makeCap = () => {
       const m = ch === '*' ? mk(starGeo, silver) : new T.Mesh(cache['h' + ch] ||= glyph('hep', ch, .1, .014).translate(-(w - .02) / 2, -.35, 0), pearl);
       if (ch !== '*') { m.userData.mat = pearl; extra.push(m); } m.scale.setScalar(ch === '*' ? size * .36 : size); m.position.set(Math.sin(a) * halo.userData.r, 0, Math.cos(a) * halo.userData.r); m.rotation.y = a; halo.add(m); } }
 
+  // Trò chơi tung mũ: vòng canh nhịp và sao trôi theo độ cao
+  const aim = new T.Mesh(new T.TorusGeometry(1, .035, 12, 80), pearl); aim.rotation.x = Math.PI / 2 - .35; scene.add(aim);
+  const drift = Array.from({ length: 14 }, (_, i) => { const k = pool[i % 3 ? 'sao' : 'bong'].clone(true); k.userData = { x: Math.sin(i * 12.9) * .95, y: i / 14, z: -1.5 - (i % 4), s: .08 + (i % 5) * .03 }; scene.add(k); return k; });
+
   // Sàn lưới, mờ dần ra xa
   const gp = [], gc = [], R = 8, step = .6, fade = (x, z) => Math.max(0, 1 - Math.hypot(x, z) / R) ** 1.4 * .7;
   for (let a = -R; a <= R + .01; a += step) for (let b = -R; b < R - .01; b += step) for (const [x, z, x2, z2] of [[a, b, a, b + step], [b, a, b + step, a]]) { gp.push(x, 0, z, x2, 0, z2); gc.push(.8, .9, 1, fade(x, z), .8, .9, 1, fade(x2, z2)); }
@@ -171,7 +187,7 @@ window.makeCap = () => {
   const floor = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); scene.add(floor);
 
   numNet.visible = false;
-  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
+  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, engrave, snap, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
   stages.filter(s => s.view === 'hero' || s.view === 'date').forEach(s => {
     let x = 0, y = 0; const el = s.el;
@@ -193,6 +209,7 @@ window.makeCap = () => {
       k.position.set((a * W / 2 + mx * .16 * deep) * f * (1 + e2 * 3), (b * H / 2 - my * .12 * deep + Math.sin(y * .7 + i * 1.7) * .07 + go * deep * .9) * f * (1 + e2 * 3), z + e2 * 4);
       k.rotation.set(rx + Math.sin(y * .5 + i) * .25 + go * .8, ry + y * (i % 2 ? .35 : -.3) * (k.userData.def[0] === 'contro' ? 0 : 1) + mx * .3, rz + Math.sin(y * .6 + i * 2) * .12 + e2 * 3);
     }
+    aim.visible = false; drift.forEach(k => { k.visible = s.view === 'game'; }); floor.visible ||= s.view === 'game';
     halo.visible = s.view === 'hero'; board.position.y = 0; skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0);
     const letters = walls[s.view];
     if (letters) {
@@ -203,6 +220,12 @@ window.makeCap = () => {
     if (s.view === 'date') {
       const k = Math.min(W * .84 / 1.5, H * .98); num.scale.setScalar(k); numNet.scale.setScalar(k); num.position.set(0, 0, -.4); numNet.position.copy(num.position);
       num.rotation.set(-.08 + my * .12 + s.rx + go * .5, -.38 + mx * .25 + s.ry + go * 1.1 + Math.sin(y * .6) * .1, 0); numNet.rotation.copy(num.rotation);
+    } else if (s.view === 'game') {
+      const G = S.game, low = W < H ? -.02 : -.2, up = h => (low + (.25 - low) * (1 - Math.exp(-h / 9))) * H, k = Math.min(W * .5, H * .42) / 2.83; cap.scale.setScalar(k);
+      cap.position.set(0, up(G.h) + (G.on ? 0 : Math.sin(y * 1.4) * .08), 0); cap.rotation.set(.5 + G.h * .55, .4 + G.h * .8 + (G.on ? 0 : y * .3), G.h * .2);
+      aim.visible = G.on && G.falling; aim.position.set(0, up(1.2), 0); aim.scale.setScalar(k * 1.5 * (1 + Math.max(0, G.h - 1.2) * .28)); aim.material = G.h < 2.6 ? gloss : pearl;
+      floor.position.set(0, -H * .4 - G.h * .35, -1.8); floor.rotation.y = .5;
+      drift.forEach(d => { const u = d.userData, span = H * 1.5; d.scale.setScalar(u.s); d.position.set(u.x * W * .55, ((u.y * span - G.h * .32) % span + span) % span - span / 2, u.z); d.rotation.y = y + u.y * 9; });
     } else if (s.view === 'tach') {
       const e = S.split, k = Math.min(W * (w < 820 ? .74 : .4), H * .5) / 2.83; cap.scale.setScalar(k); cap.position.set(0, (w < 820 ? -.13 : -.06) * H, 0);
       cap.rotation.set(.42 + my * .1 - e * .12, -.5 + e * 1.5 + mx * .2 + Math.sin(y * .5) * .06, .06);
@@ -221,7 +244,23 @@ window.makeCap = () => {
       crowd.forEach((c, i) => { const u = c.userData, f = Math.min(1, W / 4.6); c.scale.setScalar(k * (.46 + (i % 3) * .07)); c.position.set(u.x * f, lift + u.y * .8 + go * (.6 + i * .25) + Math.sin(y * .7 + i) * .06, u.z); c.rotation.set(u.rx + go * 2 * (i % 2 ? 1 : -1), u.ry + y * .12, u.rz); });
     }
   }
+  // Màn hình chờ: đường quét chạy từ trên xuống, lưới thành đất sét rồi thành chrome.
+  let mode = '';
+  function scan(s, w, h) {
+    const p = S.load * 2, k = p % 1, y = Math.round(h * (.04 + k * .92)), [a, b] = p < 1 ? ['dat', 'luoi'] : ['chrome', 'dat']; s.ctx.clearRect(0, 0, w, h);
+    if (y > 0) { look(a); gl.render(scene, cam); s.ctx.drawImage(gl.domElement, 0, 0, w, y, 0, 0, w, y); }
+    if (y < h) { look(b); gl.render(scene, cam); s.ctx.drawImage(gl.domElement, 0, y, w, h - y, 0, y, w, h - y); }
+    s.ctx.fillStyle = '#fff'; s.ctx.fillRect(0, y - 2, w, 4); s.ctx.fillStyle = '#ffffff40'; s.ctx.fillRect(0, y - h * .02, w, h * .02); mode = 'quet';
+  }
+  // Chụp riêng chiếc mũ, dùng cho ảnh thẻ khách mời.
+  function snap(w, h) {
+    const seen = scene.children.map(k => k.visible); scene.children.forEach(k => { if (!k.isLight) k.visible = k === cap; });
+    gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); cap.scale.setScalar(Math.min(VIEW * w / h, VIEW) * 1.02 / 2.83); cap.position.set(0, .25, 0); cap.rotation.set(.62, -.12, .05);
+    board.position.y = skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0); for (let i = 0; i < 90; i++) swing(cap.rotation, 0);
+    gl.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(gl.domElement, 0, 0); scene.children.forEach((k, i) => { k.visible = seen[i]; }); return c;
+  }
   function render(ms) {
+    if (S.load >= 1 && mode === 'quet') { mode = ''; look('chrome'); }
     const time = ms / 1000; mx += (S.px - mx) * .06; my += (S.py - my) * .06; t = S.t;
     let first = true;
     for (const s of stages) {
@@ -238,7 +277,8 @@ window.makeCap = () => {
         cord.position.y = s.off; tassel.position.y += s.off; cap.updateMatrixWorld();
         S.tag?.([[knob, 0, 0, 0], [board, .8, 0, .8], [skull, .62, -.3, 0]].map(([m, x, yy, z]) => { tmp.set(x, yy, z).applyMatrix4(m.matrixWorld).project(cam); return [(tmp.x + 1) / 2 * w, (1 - tmp.y) / 2 * h]; }), S.split);
       }
-      gl.render(scene, cam); s.ctx.clearRect(0, 0, pw, ph); s.ctx.drawImage(gl.domElement, 0, 0);
+      if (s.view === 'cover' && S.load < 1) scan(s, pw, ph);
+      else { gl.render(scene, cam); s.ctx.clearRect(0, 0, pw, ph); s.ctx.drawImage(gl.domElement, 0, 0); }
     }
     if (!S.dead) requestAnimationFrame(render);
   }
