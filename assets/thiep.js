@@ -11,15 +11,17 @@ document.body.classList.add('luc-' + phase);
 // Lời mời ghi thẳng tên khách tự nhập, kèm nickname nếu có.
 const names = ['#who', '#jname', '#rname'], store = { get(k) { try { return localStorage[k] || ''; } catch { return ''; } }, set(k, v) { try { localStorage[k] = v; } catch { /* trình duyệt chặn */ } } };
 const neat = (v, n) => v.replace(/\s+/g, ' ').trim().slice(0, n);
-let guest = '', nick = '', engrave = () => {};
+let guest = '', nick = '', setGuest = () => {};
 // Tên trong link có thể kèm nickname: ?name=Thuỳ Dương (Mèo)
-{ const raw = neat(new URLSearchParams(location.search).get('name') || '', 80), m = raw.match(/^(.+?)\s*\((.+)\)$/); if (raw) { guest = neat(m ? m[1] : raw, 40); nick = neat(m ? m[2] : '', 24); } else { guest = store.get('tenKhach'); nick = store.get('nickKhach'); } }
+// "Thuỳ Dương (Quýt)" thành tên và nickname. Chỉ có nickname trong ngoặc thì dùng nickname làm tên.
+const word = v => /[\p{L}\p{N}]/u.test(v), split = raw => { const m = neat(raw, 66).match(/^([^(]*)\(?([^)]*)\)?/), a = neat(m[1], 40), b = neat(m[2], 24); return word(a) ? [a, word(b) ? b : ''] : [word(b) ? b : '', '']; };
+{ const raw = neat(new URLSearchParams(location.search).get('name') || '', 66); [guest, nick] = raw ? split(raw) : [store.get('tenKhach'), store.get('nickKhach')]; }
 const plain = $('#guest').textContent, both2 = () => nick ? `${guest} (${nick})` : guest, sync = {};
-// Một chỗ duy nhất đặt tên khách: lời mời, thẻ, mũ, ảnh story và các ô tên trong thiệp.
+// Một chỗ duy nhất đặt tên khách: lời mời, màn hình máy tính, ảnh story và các ô tên trong thiệp.
 function greet() {
   const to = !guest ? plain : both2().length > 20 ? both2() : both2().replace(/ /g, '\u00a0'), shown = guest || plain;
-  $('#guest').textContent = to; $('#guest').classList.toggle('long', to.length > 14); $('#guest').classList.toggle('dai', to.length > 30); $('#passname').textContent = shown; $('#passname').classList.toggle('long', shown.length > 14); $('#passnick').textContent = nick;
-  names.forEach(n => { const v = both2().slice(0, $(n).maxLength); if (!$(n).value || $(n).value === sync[n]) { $(n).value = v; sync[n] = v; } }); engrave(guest || 'Trung Tín', nick);
+  $('#guest').textContent = to; $('#guest').classList.toggle('long', to.length > 14); $('#guest').classList.toggle('dai', to.length > 30); $('#passname').textContent = shown; $('#passnick').textContent = nick;
+  names.forEach(n => { const v = both2().slice(0, $(n).maxLength); if (!$(n).value || $(n).value === sync[n]) { $(n).value = v; sync[n] = v; } }); setGuest(guest, nick);
 }
 greet();
 if (phase === 'nay') { $('#hello').textContent = 'Hôm nay nè!'; $('#invite').textContent = `Tín chờ bạn ở sân trường ThuDuc Campus (Hutech E).`; $('#go').hidden = false; }
@@ -57,6 +59,7 @@ const words = [...document.querySelectorAll('#letter span')], letter = $('#lette
 const scrub = () => {
   if (still) { S.split = 1; return; } const vh = innerHeight, a = letter.getBoundingClientRect(), k = (vh * .85 - a.top) / (a.height * .9);
   const c = $('#tach').getBoundingClientRect(), q = Math.max(0, Math.min(1, (-c.top / (c.height - vh) - .08) / .62)); S.split = q * q * (3 - 2 * q);
+  const m = $('#may').getBoundingClientRect(); S.lid = Math.max(0, Math.min(1, (vh * .92 - m.top) / (Math.min(vh, m.height) * .8)));
   const d = $('#ban').getBoundingClientRect(); S.desk = Math.max(0, Math.min(1, (vh * .55 - d.top) / (d.height - vh + vh * .2)));
   words.forEach((w, i) => w.classList.toggle('dim', i / words.length > k));
 };
@@ -107,7 +110,7 @@ $('#music').onclick = () => music.on ? music.stop() : music.start();
 const cover = $('#cover'), grab = $('#grab');
 let done = false, drag = false, x0 = 0;
 try {
-  S = window.makeCap(); engrave = (a, b) => S.engrave(a, b); engrave(guest || 'Trung Tín', nick); document.fonts?.load('900 condensed 100px Archivo', 'Tín').then(() => engrave(guest || 'Trung Tín', nick), () => {}); document.body.classList.add('solid');
+  S = window.makeCap(); setGuest = (a, b) => S.setGuest(a, b); setGuest(guest, nick); document.fonts?.load('900 condensed 100px Archivo', 'Tín').then(() => setGuest(guest, nick), () => {}); document.body.classList.add('solid');
   const relay = () => { if (!done || cover.hidden) S.layout(); };
   relay(); document.fonts?.ready.then(() => setTimeout(relay, 60)); document.fonts?.addEventListener?.('loadingdone', () => setTimeout(relay, 60)); addEventListener('resize', () => setTimeout(relay, 60));
   document.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { S.look(b.dataset.look); document.querySelectorAll('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b)); }; });
@@ -125,15 +128,13 @@ const run = (key, to, ms, ease, end) => {
 };
 const out = k => 1 - (1 - k) ** 3, both = k => k * k * (3 - 2 * k);
 function reveal() { document.body.classList.remove('shut', 'ten'); $('#card').inert = false; scrollTo(0, 0); scrub(); cover.classList.add('open'); $('#nhap').classList.add('xong'); setTimeout(() => { cover.hidden = $('#nhap').hidden = true; S.layout?.(); }, still ? 50 : 700); }
-// Gạt tua xong thì hỏi tên, khách gõ tới đâu mũ khắc tới đó.
-function ask() { $('#ten').value = guest; $('#nick').value = nick; $('#nhap').hidden = false; document.body.classList.add('ten'); cover.classList.add('open'); setTimeout(() => { cover.hidden = true; if (matchMedia('(hover:hover)').matches) $('#ten').focus(); }, still ? 50 : 600); }
-const typing = () => { $('#nsay').textContent = ''; engrave(neat($('#ten').value, 40) || 'Tên bạn', neat($('#nick').value, 24)); };
-$('#ten').oninput = $('#nick').oninput = typing;
+// Gạt tua xong thì hỏi tên.
+function ask() { $('#ten').value = both2(); $('#nhap').hidden = false; document.body.classList.add('ten'); cover.classList.add('open'); setTimeout(() => { cover.hidden = true; if (matchMedia('(hover:hover)').matches) $('#ten').focus(); }, still ? 50 : 600); }
+$('#ten').oninput = () => { $('#nsay').textContent = ''; };
 let named = false;
 $('#ai').onsubmit = e => {
-  e.preventDefault(); if (named) return; const word = /\p{L}|\p{N}/u, own = neat($('#ten').value, 40), alias = neat($('#nick').value, 24), v = word.test(own) ? own : alias; if (!word.test(v)) { $('#nsay').textContent = 'Cho Tín xin cái tên để khắc lên mũ nha.'; return $('#ten').focus(); }
-  named = true; guest = v; nick = v === alias || !word.test(alias) ? '' : alias; // chỉ điền nickname thì dùng nickname làm tên
-  store.set('tenKhach', guest); store.set('nickKhach', nick); greet(); document.activeElement?.blur(); sparks(innerWidth / 2, innerHeight * .3); setTimeout(reveal, still ? 0 : 650);
+  e.preventDefault(); if (named) return; const [a, b] = split($('#ten').value); if (!a) { $('#nsay').textContent = 'Cho Tín xin cái tên để ghi vào lời mời nha.'; return $('#ten').focus(); }
+  named = true; guest = a; nick = b; store.set('tenKhach', guest); store.set('nickKhach', nick); greet(); document.activeElement?.blur(); sparks(innerWidth / 2, innerHeight * .3); setTimeout(reveal, still ? 0 : 650);
 };
 function open() {
   if (done) return; S.skip?.(); done = true; drag = false; $('#open').disabled = true; music.start();
@@ -155,16 +156,9 @@ if (S.look && !still) {
 
 if (S.look) { let back; S.tap = (label, e) => { $('#mon').textContent = label; sparks(e.clientX, e.clientY); clearTimeout(back); back = setTimeout(() => { $('#mon').textContent = 'Kéo để xoay, chạm thử nha.'; }, 3500); }; }
 
-// ---------- Thẻ khách mời ----------
-const pass = $('#pass'), card = pass.querySelector('.card'); let turn = 0, tx = 0, ty = 0, cx = 0, cy = 0;
-const aim = e => { const b = pass.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - b.top) / b.height * 2 - 1)); };
-pass.onpointermove = aim; pass.onpointerleave = () => { tx = ty = 0; };
-pass.onclick = e => { turn += 180; if (still) card.style.transform = `rotateY(${turn}deg)`; else sparks(e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); };
-let seen = false, spin = 0; const eye = new IntersectionObserver(es => { const was = seen; seen = es[0].isIntersecting; if (seen && !was && !still) requestAnimationFrame(tilt); }); eye.observe(pass);
-function tilt(ms) {
-  if (!seen) return; const idle = tx || ty ? 0 : 1; cx += (tx + idle * Math.sin(ms / 1300) * .55 - cx) * .08; cy += (ty + idle * Math.cos(ms / 1700) * .4 - cy) * .08; spin += (turn - spin) * .09;
-  card.style.transform = `rotateX(${(-cy * 13).toFixed(2)}deg) rotateY(${(cx * 19 + spin).toFixed(2)}deg)`; card.style.setProperty('--x', (50 + cx * 50).toFixed(1) + '%'); requestAnimationFrame(tilt);
-}
+// Máy tính hiện lời mời: chạm hoặc bấm Enter để đổi màn hình.
+S.flip = e => sparks(e.clientX, e.clientY);
+
 // Chạm vào đâu cũng bắn ra vài ngôi sao nhỏ.
 function sparks(x, y) {
   if (still) return;
@@ -182,7 +176,9 @@ const jsonp = params => new Promise((ok, no) => {
   el.src = `${C.wishesApi}?${new URLSearchParams({ ...params, callback: cb })}`; document.head.append(el);
 });
 const say = (text, ok) => { $('#say').textContent = text; $('#say').classList.toggle('ok', !!ok); };
-const draw = ws => $('#wishes').replaceChildren(...ws.map(w => { const a = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = w.name; p.textContent = w.text; a.append(h, p); return a; }));
+// Giờ gửi theo giờ Việt Nam
+const when = t => { const d = new Date(new Date(t).getTime() + 7 * 36e5); return t && !isNaN(d) ? `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} ${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}` : ''; };
+const draw = ws => $('#wishes').replaceChildren(...ws.map(w => { const a = document.createElement('article'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = w.name; p.textContent = w.text; const at = when(w.time); if (at) h.append(Object.assign(document.createElement('time'), { textContent: at })); a.append(h, p); return a; }));
 // Nơi lưu chung: Google Sheet khi đưa lên mạng, bộ nhớ riêng khi xem trên Claude.
 const link = (async () => {
   if (!inClaude) {

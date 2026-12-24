@@ -39,16 +39,8 @@ window.makeCap = () => {
   const skullGeo = new T.LatheGeometry(prof, 72), skullNet = new T.LatheGeometry(prof, 28), skull = new T.Mesh(skullGeo, dark); cap.add(skull);
   const knob = new T.Mesh(new T.SphereGeometry(.085, 32, 20), silk); knob.scale.y = .5; knob.position.y = .055; cap.add(knob);
 
-  // Tên khách khắc trên mặt mũ, uốn theo độ cong của mặt mũ.
-  const ink = document.createElement('canvas'); ink.width = 1024; ink.height = 256; const inkMap = new T.CanvasTexture(ink); inkMap.colorSpace = T.SRGBColorSpace; inkMap.anisotropy = 8;
-  const tagGeo = new T.PlaneGeometry(1.5, .375, 40, 12); tagGeo.rotateX(-Math.PI / 2); { const a = tagGeo.attributes.position, r = Math.SQRT1_2; for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i) - .43, u = (x - z) * r, w = (x + z) * r; a.setXYZ(i, x, .049 - .13 * u * u * w * w - .02 * (u * u + w * w), z); } tagGeo.computeVertexNormals(); }
-  const etched = new T.Mesh(tagGeo, new T.MeshPhysicalMaterial({ map: inkMap, transparent: true, roughness: .6, metalness: 0, envMapIntensity: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); etched.rotation.y = -Math.PI / 4; board.add(etched);
-  function engrave(name, nick = '') {
-    const c = ink.getContext('2d'); c.clearRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle'; 
-    const row = (text, px, y) => { const font = () => { c.font = `900 condensed ${px}px Archivo, Arial, sans-serif`; }; font(); while (px > 40 && c.measureText(text).width > 960) { px -= 4; font(); } c.fillStyle = '#ffffff'; c.fillText(text, 515, y + 4); c.fillStyle = '#03125e'; c.fillText(text, 512, y); };
-    if (nick) { row(name.toUpperCase(), 138, 84); row(nick.toUpperCase(), 92, 198); } else row(name.toUpperCase(), 190, 138);
-    inkMap.needsUpdate = true;
-  }
+  // Tên khách hiện trên màn hình máy tính và ảnh story, không khắc lên mũ.
+  let who = ['', ''], turn = 1; const setGuest = (name, nick = '') => { who = [name, nick]; turn++; };
 
   // Tua mũ
   const cord = new T.Mesh(undefined, silk); cap.add(cord);
@@ -155,7 +147,7 @@ window.makeCap = () => {
     truc: () => group(mk(new T.BoxGeometry(.2, .2, .2), pearl), ...[[gloss, 0, 0], [chrome, 0, -Math.PI / 2], [sky, Math.PI / 2, 0]].flatMap(([m, rx, rz]) => { const d = new T.Vector3(0, 1, 0).applyEuler(new T.Euler(rx, 0, rz)); return [mk(new T.CylinderGeometry(.035, .035, .6, 16), m, d.x * .38, d.y * .38, d.z * .38, rx, 0, rz), mk(new T.ConeGeometry(.12, .28, 28), m, d.x * .78, d.y * .78, d.z * .78, rx, 0, rz)]; })),
     khung: () => { const e = .42, out = []; for (const a of [-e, e]) for (const b of [-e, e]) { out.push(mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, 0, b), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, 0, a, b, 0, 0, Math.PI / 2), mk(new T.CylinderGeometry(.018, .018, e * 2, 8), chrome, a, b, 0, Math.PI / 2)); for (const c of [-e, e]) out.push(mk(new T.BoxGeometry(.11, .11, .11), pearl, a, b, c)); } out.push(mk(new T.SphereGeometry(.24, 32, 22), gloss)); return group(...out); }
   };
-  const desk = window.makeDesk(T, { mk, group, glyph, chrome, dark, pearl, gloss, sky, silver }); scene.add(desk.rig); Object.assign(make, desk.app, { butve: desk.pen, ngoibut: desk.tool.ngoibut, chu: desk.tool.chu, chuot: desk.mouse });
+  const desk = window.makeDesk(T, { mk, group, glyph, chrome, dark, pearl, gloss, sky, silver }); scene.add(desk.rig, desk.laptop); Object.assign(make, desk.app, { butve: desk.pen, ngoibut: desk.tool.ngoibut, chu: desk.tool.chu, chuot: desk.mouse });
   // [loại, ngang, dọc, sâu, cỡ, xoay x, xoay y, xoay z]; ngang và dọc tính theo nửa khung hình, riêng cho điện thoại và máy tính
   const SETS = {
     cover: { m: [['bang', -.52, -.68, 1.6, .46, .3, .5, .5], ['sao', .9, .37, 1, .13, 0, .3, .1], ['saoxanh', -.93, .36, 1, .09, 0, .5, 0], ['bong', .86, -.3, 1.4, .34, 0, 0, 0], ['loxo', .8, -.68, .9, .32, .5, .2, .7], ['contro', .26, -.74, 1.9, .32, .1, -.4, .1], ['ps', -.87, -.02, 1.3, .24, .1, .5, -.15], ['truc', .9, .04, 1.2, .2, .4, .7, 0], ['blender', -.84, -.36, 1, .26, .1, .5, .12]],
@@ -192,13 +184,13 @@ window.makeCap = () => {
   const floor = new T.LineSegments(fg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); scene.add(floor);
 
   numNet.visible = false;
-  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, engrave, story, desk: 0, tap: null, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
+  const S = { t: 1, burst: 0, px: 0, py: 0, look, layout, axes: null, split: 0, tag: null, load: 1, setGuest, story, desk: 0, lid: 0, flip: null, tap: null, game: { h: 0, on: false, falling: false } }, stages = [...document.querySelectorAll('canvas[data-view]')].map(el => ({ el, view: el.dataset.view, on: false, ctx: el.getContext('2d'), ry: 0, rx: 0, vy: 0, drag: false }));
   // Kéo để xoay; điện thoại vẫn cuộn dọc bình thường.
-  stages.filter(s => ['hero', 'date', 'ban'].includes(s.view)).forEach(s => {
+  stages.filter(s => ['hero', 'date', 'ban', 'the'].includes(s.view)).forEach(s => {
     let x = 0, y = 0, far = 0; const el = s.el;
     el.onpointerdown = e => { s.drag = true; far = 0; x = e.clientX; y = e.clientY; s.vy = 0; el.setPointerCapture(e.pointerId); };
     el.onpointermove = e => { if (!s.drag) return; far += Math.abs(e.clientX - x) + Math.abs(e.clientY - y); s.vy = (e.clientX - x) * .011; s.ry += s.vy; s.rx = Math.max(-1.1, Math.min(1.1, s.rx + (e.clientY - y) * .008)); x = e.clientX; y = e.clientY; };
-    el.onpointercancel = () => { s.drag = false; }; el.onpointerup = e => { s.drag = false; if (s.view === 'ban' && far < 8) pick(s, e); };
+    el.onpointercancel = () => { s.drag = false; }; el.onpointerup = e => { s.drag = false; if (far < 8 && s.view === 'ban') pick(s, e); if (far < 8 && s.view === 'the') { desk.flip(); S.flip?.(e); } };
   });
   const io = new IntersectionObserver(es => es.forEach(e => { stages.find(s => s.el === e.target).on = e.isIntersecting; }), { rootMargin: '60px' }); stages.forEach(s => io.observe(s.el));
   // Chạm vào món nào trên bàn thì món đó nhảy lên xoay một vòng.
@@ -208,10 +200,11 @@ window.makeCap = () => {
     let hit = ray.intersectObjects(desk.items, true)[0]?.object; while (hit && !hit.userData.label) hit = hit.parent; if (!hit) return; hit.userData.hop = clock; S.tap?.(hit.userData.label, e);
   }
   const FRONT = ['contro', 'ngoibut', 'chu']; // mặt có hình thì chỉ lắc nhẹ, không quay lưng
+  const BARE = ['date', 'ban', 'the']; // cảnh không có mũ
   let mx = 0, my = 0, lastT = 1;
   function pose(s, w, h, time) {
     const H = VIEW, W = H * w / h, y = still ? 0 : time, box = s.el.getBoundingClientRect(), go = (innerHeight / 2 - (box.top + box.height / 2)) / innerHeight;
-    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = s.view !== 'date' && s.view !== 'ban'; desk.rig.visible = s.view === 'ban'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
+    crowd.forEach(k => { k.visible = s.view === 'foot'; }); cap.visible = !BARE.includes(s.view); desk.rig.visible = s.view === 'ban'; desk.laptop.visible = s.view === 'the'; num.scale.setScalar(s.view === 'date' ? 1 : 0); numNet.scale.copy(num.scale); floor.visible = s.view === 'hero';
     for (const n in walls) walls[n].visible = n === s.view;
     if (!s.drag) { s.ry += s.vy; s.vy *= .95; s.rx *= .96; }
     const set = s.view + (w < 820 ? 'm' : 'd'), e2 = s.view === 'cover' ? S.burst ** 2 : 0;
@@ -242,8 +235,11 @@ window.makeCap = () => {
       const small = w < 820 || w < h, d = still ? 1 : S.desk, k = small ? Math.min(W / 3.75, H / 8.8) : Math.min(W / 7.9, H / 5.75); desk.place(d, small, y || 5);
       desk.rig.scale.setScalar(k); desk.rig.position.set(0, small ? -H * .165 : -H * .335, 0); desk.rig.rotation.set((small ? .3 : .26) + my * .06 + s.rx * .5, (1 - d) * -.9 + mx * .16 + s.ry + Math.sin(y * .35) * .08 + (small ? .12 : 0), 0);
       floor.position.copy(desk.rig.position); floor.position.z = -.4; floor.rotation.y = .5 + desk.rig.rotation.y;
+    } else if (s.view === 'the') {
+      const k = Math.min(W * .88 / 3.06, H * .84 / 3), o = still ? 1 : S.lid; desk.fold(o * o * (3 - 2 * o));
+      desk.laptop.scale.setScalar(k); desk.laptop.position.set(0, -H * .27 + Math.sin(y * .9) * .03, -.3); desk.laptop.rotation.set(.3 + my * .08 + s.rx * .5, (1 - o) * -.8 - .16 + mx * .2 + s.ry + Math.sin(y * .5) * .1, 0);
     } else if (s.view === 'ten') {
-      cap.scale.setScalar(Math.min(W * .94, H * 1.12) / 2.83); cap.position.set(0, H * .02 + Math.sin(y * .9) * .04, 0); cap.rotation.set(.92 + my * .12 + Math.sin(y * .7) * .03, mx * .16 + Math.sin(y * .5) * .07, 0);
+      cap.scale.setScalar(Math.min(W * .94, H * 1.12) / 2.83); cap.position.set(0, H * .02 + Math.sin(y * .9) * .04, 0); cap.rotation.set(.62 + my * .12 + Math.sin(y * .7) * .03, mx * .16 + Math.sin(y * .5) * .07, 0);
     } else if (s.view === 'story') {
       cap.scale.setScalar(W * .7 / 2.83); cap.position.set(0, H * .058, 0); cap.rotation.set(.74, -.1, .05); halo.scale.copy(cap.scale); halo.position.copy(cap.position); halo.rotation.set(.36, 0, -.12); halo.rotateY(.1); floor.position.set(0, -H * .3, -6.5); floor.rotation.y = .5;
     } else if (s.view === 'tach') {
@@ -275,14 +271,14 @@ window.makeCap = () => {
   const shot = (w, h) => { gl.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   const copy = (w, h) => { gl.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(gl.domElement, 0, 0); return c; };
   const hang = () => { for (let i = 0; i < 90; i++) swing(cap.rotation, 0); };
-  // Cảnh 3D cho ảnh đăng story: mũ khắc tên khách, vòng chữ và các vật thể xung quanh.
+  // Cảnh 3D cho ảnh đăng story: chiếc mũ, vòng chữ và các vật thể xung quanh.
   function story(w, h) {
     const kx = mx, ky = my; mx = my = 0; t = S.t; shot(w, h); pose({ view: 'story', el: { getBoundingClientRect: () => ({ top: 0, height: innerHeight }) }, rx: 0, ry: 0, vy: 0 }, 540, 540 * h / w, 0); hang(); mx = kx; my = ky; return copy(w, h);
   }
   // Chiếc mũ hiện trên màn hình máy tính của góc làm việc
   function preview() {
     const seen = scene.children.map(k => k.visible); scene.children.forEach(k => { if (!k.isLight) k.visible = k === cap; }); shot(840, 560); cap.scale.setScalar(1.65); cap.position.set(0, .35, 0); cap.rotation.set(.62, -.12, .05); board.position.y = skull.position.y = 0; knob.position.y = .055; cord.position.set(0, 0, 0); hang();
-    desk.show(copy(840, 560)); scene.children.forEach((k, i) => { k.visible = seen[i]; });
+    const pic = copy(840, 560); desk.show(pic); desk.invite(pic, ...who); scene.children.forEach((k, i) => { k.visible = seen[i]; });
   }
   let fresh = 0;
   function render(ms) {
@@ -291,12 +287,12 @@ window.makeCap = () => {
     let first = true;
     for (const s of stages) {
       if (!s.on || !s.el.clientWidth) continue;
-      if (s.view === 'ban' && fresh !== inkMap.version) { fresh = inkMap.version; preview(); }
+      if ((s.view === 'ban' || s.view === 'the') && fresh !== turn) { fresh = turn; preview(); }
       const w = s.el.clientWidth, h = s.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (w * h)) || 1), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
       if (s.el.width !== pw || s.el.height !== ph) { s.el.width = pw; s.el.height = ph; }
       if (gl.domElement.width !== pw || gl.domElement.height !== ph) gl.setSize(pw, ph, false);
       cam.aspect = w / h; cam.updateProjectionMatrix(); pose(s, w, h, time);
-      if (first && s.view !== 'date' && s.view !== 'ban') {
+      if (first && !BARE.includes(s.view)) {
         swing(cap.rotation, (lastT - t) * 14 + Math.sin(time * 1.1) * .05); lastT = t; first = false;
         crowd.forEach(k => { k.children[3].geometry = cord.geometry; k.children[4].position.copy(tassel.position); k.children[4].quaternion.copy(tassel.quaternion); });
       }

@@ -91,6 +91,35 @@ window.makeDesk = (T, { mk, group, glyph, chrome, dark, pearl, gloss, sky, silve
     return group(mk(slab(1.78, 1.04, .1, .07, .02), chrome, 0, .035, 0, -Math.PI / 2), pad, ...[-.27, -.09, .09, .27].map((z, i) => mk(slab(.12, .12, .03, .04, .012, 3), i ? snow : gloss, -.74, .08, z, -Math.PI / 2)));
   };
 
+  // Máy tính xách tay hiện lời mời riêng của khách; nắp gập mở theo tay cuộn
+  const face = document.createElement('canvas'); face.width = 1440; face.height = 900; const faceMap = new T.CanvasTexture(face); faceMap.colorSpace = T.SRGBColorSpace; faceMap.anisotropy = 8;
+  let page = 0, last = [null, '', ''];
+  function invite(pic, name, nick) {
+    last = [pic, name, nick]; const x = face.getContext('2d'), W = 1440, H = 900, tone = (g, stops) => { stops.forEach(([p, c]) => g.addColorStop(p, c)); return g; };
+    const type = (t, px, py, size, style, color, align = 'left', max = 0) => { const font = () => { x.font = `${style} ${size}px Archivo, Arial, sans-serif`; }; font(); while (max && x.measureText(t).width > max && size > 40) { size -= 4; font(); } x.textAlign = align; x.fillStyle = color; x.fillText(t, px, py); };
+    if (page) {
+      x.fillStyle = tone(x.createLinearGradient(0, 0, W, H), [[0, '#ffffff'], [.35, '#d9e6ff'], [.52, '#a8f1ff'], [.64, '#ffffff'], [.76, '#ffc3f2'], [1, '#9db4ff']]); x.fillRect(0, 0, W, H);
+      type('24.01', 80, 560, 520, '900 extra-condensed', '#1440ff', 'left', 1280); type('Hẹn gặp bạn nha!', 84, 720, 130, '800 condensed', '#04060f', 'left', 1270);
+    } else {
+      x.fillStyle = tone(x.createRadialGradient(980, 480, 40, 980, 480, 1150), [[0, '#8db4ff'], [.4, '#3a6fff'], [1, '#1034df']]); x.fillRect(0, 0, W, H);
+      x.strokeStyle = '#ffffff38'; x.lineWidth = 2; for (let i = -16; i <= 16; i++) { x.beginPath(); x.moveTo(980 + i * 60, 640); x.lineTo(980 + i * 210, 900); x.stroke(); } for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(0, 640 + i * i * 7); x.lineTo(W, 640 + i * i * 7); x.stroke(); }
+      if (pic) x.drawImage(pic, 700, 350, 800, 533);
+      let lines = [name], size = 270; const words = name.split(' '); x.font = `900 extra-condensed ${size}px Archivo, Arial, sans-serif`;
+      if (x.measureText(name).width > 1500 && words.length > 1) { let best = 1e9; for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), m = Math.max(x.measureText(a).width, x.measureText(b).width); if (m < best) { best = m; lines = [a, b]; } } size = 176; }
+      type('Thân mời', 80, 176, 72, '700', '#fff'); let y = 176; lines.forEach((l, i) => { y += size * (i ? .98 : .94); type(l, 74, y, size, '900 extra-condensed', '#fff', 'left', 1290); }); if (nick) type(nick, 80, y + 112, 92, '800 condensed', '#fff', 'left', 620);
+      type('24.01.2027', 80, 730, 84, '800 condensed', '#fff'); type(window.THIEP?.time || '', 80, 822, 84, '800 condensed', '#fff');
+      x.fillStyle = tone(x.createLinearGradient(260, 0, 1180, 900), [[.36, '#ffffff00'], [.46, '#ffffff2e'], [.5, '#ffffff10'], [.56, '#ffffff00']]); x.fillRect(0, 0, W, H);
+    }
+    x.fillStyle = '#04060fb8'; x.fillRect(0, 0, W, 58); type('Tốt nghiệp 2027', 28, 42, 36, '700', '#fff'); type('ThuDuc Campus (Hutech E)', W - 28, 42, 36, '700', '#fff', 'right'); faceMap.needsUpdate = true;
+  }
+  const lid = group(mk(slab(3.06, 1.96, .1, .07, .02, 5), chrome, 0, .98, -.035), mk(slab(2.98, 1.88, .08, .02, .006, 3), night, 0, .98, .003)), glow = new T.Mesh(new T.PlaneGeometry(2.86, 1.7875), new T.MeshBasicMaterial({ map: faceMap, toneMapped: false })); glow.position.set(0, .985, .02); lid.add(glow);
+  const deck = [], hold = new T.Object3D(); for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) if (r < 4 || c < 4 || c > 9) deck.push([-1.2 + c * .1846, -.72 + r * .165]);
+  const caps = new T.InstancedMesh(slab(.158, .14, .03, .04, .012, 3), snow, deck.length); deck.forEach(([x, z], n) => { hold.position.set(x, .075, z); hold.rotation.set(-Math.PI / 2, 0, 0); hold.updateMatrix(); caps.setMatrixAt(n, hold.matrix); }); caps.frustumCulled = false;
+  const laptop = group(mk(slab(3.06, 2.06, .1, .09, .025, 5), chrome, 0, 0, .03, -Math.PI / 2), mk(slab(2.72, .92, .04, .02, .006, 3), night, 0, .04, -.38, -Math.PI / 2), caps, mk(slab(.88, .15, .03, .04, .012, 3), snow, 0, .075, -.06, -Math.PI / 2), mk(slab(1.06, .62, .05, .02, .006, 3), sky, 0, .04, .6, -Math.PI / 2), mk(new T.CylinderGeometry(.045, .045, 2.3, 24), dark, 0, .045, -.98, 0, 0, Math.PI / 2), lid);
+  lid.position.set(0, .05, -.98); laptop.traverse(m => { if (m.isMesh && m !== glow) { m.castShadow = true; m.receiveShadow = true; } });
+  const fold = k => { lid.rotation.x = Math.PI / 2 * .985 * (1 - k) - .3 * k; };
+  const flip = () => { page = 1 - page; invite(...last); };
+
   // Mỗi món: [tên, dựng, vị trí máy tính, vị trí điện thoại, xoay, cỡ máy tính, cỡ điện thoại, trễ, nhãn]
   const list = [
     ['man', monitor, [0, 0, -.55], [0, 0, -.5], [0, 0, 0], 1, 1, 0, 'Máy tính'],
@@ -119,5 +148,5 @@ window.makeDesk = (T, { mk, group, glyph, chrome, dark, pearl, gloss, sky, silve
       if (u.name === 'but' && a > .99 && !h) { k.position.x += Math.sin(time * 1.3) * .13; k.position.z += Math.sin(time * 2.1) * .07; }
     }
   }
-  return { rig, items, place, show, app, pen, tool, mouse };
+  return { laptop, fold, flip, invite, rig, items, place, show, app, pen, tool, mouse };
 };

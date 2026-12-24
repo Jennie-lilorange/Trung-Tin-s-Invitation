@@ -31,10 +31,10 @@
 </section>
 
 <section id="nhap" aria-labelledby="hoi" hidden>
-  <canvas data-view="ten" role="img" aria-label="Mũ cử nhân khắc tên bạn"></canvas>
+  <canvas data-view="ten" role="img" aria-label="Mũ cử nhân chrome"></canvas>
   <form id="ai" novalidate><h2 id="hoi">Bạn tên gì nè?</h2>
-    <div class="cap2"><div><label for="ten">Tên</label><input id="ten" maxlength="40" autocomplete="name" enterkeyhint="next" placeholder="Thuỳ Dương"></div><div><label for="nick">Nickname <span>(có thì điền)</span></label><input id="nick" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="Mèo"></div></div>
-    <p id="nsay" role="status"></p><button class="btn">Khắc tên và mở thiệp</button></form>
+    <div><label for="ten">Tên (Nickname)</label><input id="ten" maxlength="66" autocomplete="name" enterkeyhint="go" placeholder="Thuỳ Dương (Quýt)"></div>
+    <p id="nsay" role="status"></p><button class="btn">Mở thiệp</button></form>
 </section>
 
 <main id="card" inert>
@@ -54,11 +54,9 @@
     <div class="tag"><b>Tua mũ</b>Gạt một cái là tốt nghiệp</div><div class="tag"><b>Mặt mũ</b>Đã render rất kỹ</div><div class="tag"><b>Vành mũ</b>Đủ rộng cho mọi ý tưởng</div>
   </div></section>
 
-  <section class="pass"><div><h2>Thẻ khách mời của bạn</h2><p>Nghiêng thẻ để xem ánh hologram, chạm để lật.</p><button class="btn" id="keep" type="button">Lưu thẻ thành ảnh</button></div>
-    <button type="button" id="pass" aria-label="Thẻ khách mời, chạm để lật"><span class="card">
-      <span class="side front"><span class="row"><b>Lễ tốt nghiệp</b><b>2027</b></span><span class="who"><small>Khách mời</small><strong id="passname"></strong><em id="passnick"></em></span><span class="row end"><span>24.01.2027<br><span data-c="time">15:15 - 17:30</span></span><span>ThuDuc Campus<br>(Hutech E)</span></span><i class="foil"></i></span>
-      <span class="side back"><strong>24.01</strong><span>Sân trường ThuDuc Campus (Hutech E). Hẹn gặp bạn nha!</span><i class="foil"></i></span>
-    </span></button></section>
+  <section class="pass"><div><h2>Lời mời riêng của bạn</h2><p>Kéo để xoay máy, chạm để đổi màn hình.</p><button class="btn" id="keep" type="button">Lưu thành ảnh story</button></div>
+    <canvas data-view="the" id="may" role="button" tabindex="0" aria-label="Máy tính 3D hiện lời mời của bạn, chạm để đổi màn hình"></canvas>
+    <div class="slip"><span>Thân mời</span><strong id="passname"></strong><em id="passnick"></em><span>24.01.2027, <span data-c="time"></span><br>ThuDuc Campus (Hutech E)</span></div></section>
 
   <section class="ban" id="ban"><div class="stick">
     <div class="cap3"><h2>Đồ nghề của Tín</h2><p id="mon" aria-live="polite">Kéo để xoay, chạm thử nha.</p></div>
