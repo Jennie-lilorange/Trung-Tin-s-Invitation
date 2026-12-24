@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trung Tín tốt nghiệp</title>
+<meta name="claude:search" content="Thiệp mời tốt nghiệp điện tử của Huỳnh Trung Tín với mũ cử nhân chrome 3D, chữ khổ lớn trên nền xanh cobalt và đen. Gạt tua mũ để mở thiệp, xem ngày giờ, đếm ngược, lịch, bản đồ và gửi lời chúc. Graduation invitation, e-card.">
+<meta name="description" content="Mời bạn đến lễ tốt nghiệp của Huỳnh Trung Tín, Chủ nhật 24/01/2027 tại Hutech Khu E.">
+<meta name="theme-color" content="#04060f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/thiep.css">
+</head>
+<body class="shut">
+<button id="music" type="button" aria-label="Bật nhạc"><i></i><i></i><i></i><i></i></button>
+
+<section id="cover" aria-label="Bìa thiệp">
+  <div class="wall" role="heading" aria-level="1" aria-label="Huỳnh Trung Tín"><span>HUỲNH</span><span>TRUNG</span><span>TÍN</span></div>
+  <canvas data-view="cover" id="grab" role="img" aria-label="Mũ cử nhân chrome với tua mũ xanh"></canvas>
+  <div class="top"><p>Thiệp mời<br>lễ tốt nghiệp</p><p>24.01<br>2027</p></div>
+  <div class="foot"><p>Chủ nhật, <span data-c="time">15:15 - 17:30</span><br>Hutech Khu E</p><button id="open" type="button"><span>Gạt tua mũ để mở thiệp</span><svg viewBox="0 0 48 24" width="48" height="24" aria-hidden="true"><path d="M46 12H4M13 3 4 12l9 9" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div>
+</section>
+
+<main id="card" inert>
+  <header class="hero">
+    <canvas data-view="hero" role="img" aria-label="Mũ cử nhân 3D, kéo để xoay"></canvas>
+    <div class="view"><svg id="axes" viewBox="-40 -40 80 80" width="72" height="72" aria-hidden="true"></svg><div role="group" aria-label="Kiểu hiển thị 3D"><button type="button" data-look="chrome" aria-pressed="true"><i></i>Chrome</button><button type="button" data-look="dat" aria-pressed="false"><i></i>Đất sét</button><button type="button" data-look="luoi" aria-pressed="false"><i></i>Lưới</button></div></div>
+    <div class="to"><p>Thân mời</p><strong id="guest">Anh/Chị/Em/Bạn và Gia đình</strong><p>đến chung vui trong ngày tốt nghiệp của Huỳnh Trung Tín</p></div>
+    <dl><div><dt>Ngày</dt><dd>24.01.27</dd></div><div><dt>Giờ</dt><dd data-c="time">15:15 - 17:30</dd></div><div><dt>Nơi gặp</dt><dd>Hutech Khu E</dd></div></dl>
+  </header>
+
+  <section class="letter" id="letter"></section>
+
+  <section class="date">
+    <div class="huge" id="huge" aria-hidden="true"><b>24</b><canvas data-view="date"></canvas></div>
+    <div class="info"><h2>Chủ nhật,<br>24 tháng 1</h2><p data-c="time">15:15 - 17:30</p><a class="btn" id="gcal" target="_blank" rel="noopener">Thêm vào Google Calendar</a></div>
+    <div class="cal" id="cal" role="img" aria-label="Lịch tháng 1 năm 2027, đánh dấu ngày 24"></div>
+  </section>
+
+  <section class="count"><h2 id="left">Còn bao lâu nữa?</h2><div id="count" role="timer"><div><b>00</b>ngày</div><div><b>00</b>giờ</div><div><b>00</b>phút</div><div><b>00</b>giây</div></div></section>
+
+  <section class="place"><div id="map"></div><div class="where"><h2>Hutech<br>Khu E</h2><p data-c="place"></p><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=10.855107%2C106.785100" target="_blank" rel="noopener">Mở Google Maps</a></div></section>
+
+  <section class="photos" id="photos" hidden><h2>Trung Tín, bản chính thức</h2><div id="roll" tabindex="0" aria-label="Ảnh của Tín"></div></section>
+
+  <section class="book" id="book">
+    <h2>Nhắn Tín vài dòng</h2>
+    <form id="form" novalidate><label for="who">Tên của bạn</label><input id="who" maxlength="60" autocomplete="name"><label for="msg">Lời chúc</label><textarea id="msg" rows="4" maxlength="400"></textarea><p id="say" role="status"></p><button class="btn" id="send">Gửi lời chúc</button></form>
+    <div id="wishes"></div>
+  </section>
+
+  <footer><div class="wall" aria-label="Hẹn gặp bạn" role="heading" aria-level="2"><span>HẸN GẶP</span><span>BẠN NHA</span></div><canvas data-view="foot" aria-hidden="true"></canvas><p>Cảm ơn mọi người đã luôn đồng hành cùng Tín.</p></footer>
+</main>
+<script src="assets/three.js"></script>
+<script src="assets/chu.js"></script>
+<script src="assets/cap.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/thiep.js"></script>
+</body>
+</html>
