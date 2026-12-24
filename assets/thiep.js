@@ -8,7 +8,7 @@ document.querySelectorAll('[data-c]').forEach(e => { e.textContent = C[e.dataset
 // Ba giai đoạn: trước ngày lễ, đúng ngày lễ, sau ngày lễ. Thêm #homnay hoặc #saule vào cuối link để xem thử.
 const vnDay = t => new Date(new Date(t).getTime() + 7 * 36e5).toISOString().slice(0, 10), phase = location.hash === '#homnay' ? 'nay' : location.hash === '#saule' ? 'sau' : Date.now() > new Date(C.end) ? 'sau' : vnDay(Date.now()) === vnDay(C.start) ? 'nay' : 'truoc';
 document.body.classList.add('luc-' + phase);
-// Lời mời luôn để Gia đình trước: ?name=Thuỳ Dương thành "Gia đình và Thuỳ Dương". Mũ, thẻ và các ô tên chỉ dùng tên khách.
+// Lời mời ghi thẳng tên khách tự nhập, kèm nickname nếu có.
 const names = ['#who', '#jname', '#rname'], store = { get(k) { try { return localStorage[k] || ''; } catch { return ''; } }, set(k, v) { try { localStorage[k] = v; } catch { /* trình duyệt chặn */ } } };
 const neat = (v, n) => v.replace(/\s+/g, ' ').trim().slice(0, n);
 let guest = '', nick = '', engrave = () => {};
@@ -17,7 +17,7 @@ let guest = '', nick = '', engrave = () => {};
 const plain = $('#guest').textContent, both2 = () => nick ? `${guest} (${nick})` : guest, sync = {};
 // Một chỗ duy nhất đặt tên khách: lời mời, thẻ, mũ, ảnh story và các ô tên trong thiệp.
 function greet() {
-  const to = !guest ? plain : /gia đình/i.test(guest.normalize('NFC')) ? both2() : `Gia đình và ${both2().length > 20 ? both2() : both2().replace(/ /g, '\u00a0')}`, shown = guest || plain;
+  const to = !guest ? plain : both2().length > 20 ? both2() : both2().replace(/ /g, '\u00a0'), shown = guest || plain;
   $('#guest').textContent = to; $('#guest').classList.toggle('long', to.length > 14); $('#guest').classList.toggle('dai', to.length > 30); $('#passname').textContent = shown; $('#passname').classList.toggle('long', shown.length > 14); $('#passnick').textContent = nick;
   names.forEach(n => { const v = both2().slice(0, $(n).maxLength); if (!$(n).value || $(n).value === sync[n]) { $(n).value = v; sync[n] = v; } }); engrave(guest || 'Trung Tín', nick);
 }
@@ -131,8 +131,9 @@ const typing = () => { $('#nsay').textContent = ''; engrave(neat($('#ten').value
 $('#ten').oninput = $('#nick').oninput = typing;
 let named = false;
 $('#ai').onsubmit = e => {
-  e.preventDefault(); if (named) return; const v = neat($('#ten').value, 40); if (!v) { $('#nsay').textContent = 'Cho Tín xin cái tên để khắc lên mũ nha.'; return $('#ten').focus(); }
-  named = true; guest = v; nick = neat($('#nick').value, 24); store.set('tenKhach', guest); store.set('nickKhach', nick); greet(); document.activeElement?.blur(); sparks(innerWidth / 2, innerHeight * .3); setTimeout(reveal, still ? 0 : 650);
+  e.preventDefault(); if (named) return; const word = /\p{L}|\p{N}/u, own = neat($('#ten').value, 40), alias = neat($('#nick').value, 24), v = word.test(own) ? own : alias; if (!word.test(v)) { $('#nsay').textContent = 'Cho Tín xin cái tên để khắc lên mũ nha.'; return $('#ten').focus(); }
+  named = true; guest = v; nick = v === alias || !word.test(alias) ? '' : alias; // chỉ điền nickname thì dùng nickname làm tên
+  store.set('tenKhach', guest); store.set('nickKhach', nick); greet(); document.activeElement?.blur(); sparks(innerWidth / 2, innerHeight * .3); setTimeout(reveal, still ? 0 : 650);
 };
 function open() {
   if (done) return; S.skip?.(); done = true; drag = false; $('#open').disabled = true; music.start();
