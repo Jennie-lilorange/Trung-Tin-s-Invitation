@@ -36,6 +36,16 @@ $('#gcal').href = 'https://calendar.google.com/calendar/render?' + new URLSearch
 $('#map').innerHTML = inClaude
   ? '<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pin" x1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#6f9bff"/><stop offset="1" stop-color="#0a1a7a"/></linearGradient></defs><g fill="none" stroke="#1440ff" stroke-width="2"><ellipse cx="200" cy="318" rx="40" ry="13"/><ellipse cx="200" cy="318" rx="95" ry="32"/><ellipse cx="200" cy="318" rx="165" ry="56"/><ellipse cx="200" cy="318" rx="250" ry="86"/></g><path d="M200 318C140 232 108 190 108 142a92 92 0 0 1 184 0c0 48-32 90-92 176Zm0-138a40 40 0 1 0 0-80 40 40 0 0 0 0 80Z" fill="url(#pin)"/></svg>'
   : `<iframe src="${C.map}" loading="lazy" allowfullscreen title="Bản đồ ThuDuc Campus (Hutech E)" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+// Ảnh đời thường: khung chọn như trong phần mềm thiết kế, chạm hoặc rê vào tấm nào thì chọn tấm đó và ảnh nghiêng theo tay.
+$('#chan').hidden = !C.portraits?.length;
+(C.portraits || []).forEach((p, i) => {
+  const f = document.createElement('figure'), k = document.createElement('div'); k.className = 'khung'; f.className = i ? '' : 'chon';
+  k.append(Object.assign(new Image(), { loading: 'lazy', src: p.src, alt: p.alt }), ...[1, 2, 3, 4].map(() => document.createElement('i')));
+  f.append(k, Object.assign(document.createElement('figcaption'), { textContent: p.name })); $('#nhap3').append(f);
+  f.onpointerenter = f.onclick = () => { $('#nhap3 .chon')?.classList.remove('chon'); f.classList.add('chon'); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) f.onpointermove = e => { const r = f.getBoundingClientRect(); k.style.transform = `perspective(900px) rotateY(${((e.clientX - r.left) / r.width - .5) * 14}deg) rotateX(${(.5 - (e.clientY - r.top) / r.height) * 10}deg)`; };
+  f.onpointerleave = f.onpointercancel = () => { k.style.transform = ''; };
+});
 const album = phase === 'sau' && /^https:\/\//.test(C.albumLink || '');
 if (album) { $('#album').href = C.albumLink; $('#album').hidden = false; }
 if (C.photos.length || album) {
@@ -74,33 +84,50 @@ const tick = () => {
 };
 tick(); setInterval(tick, 1000);
 
-// ---------- Nhạc: beat tự viết, 808 và hi-hat ----------
+// ---------- Nhạc: funk tự viết, bass nhún, vỗ tay và huýt sáo ----------
 const music = {
   on: false,
   start() {
     if (this.on) return; this.on = true; this.draw();
     if (C.music) { this.el ||= Object.assign(new Audio(C.music), { loop: true }); this.el.play().catch(() => {}); return; }
-    if (!this.ctx) {
-      const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = c.createGain(); this.out.gain.value = .5; this.out.connect(c.destination);
-      this.noise = c.createBuffer(1, c.sampleRate * .2, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
-    }
-    this.ctx.resume(); this.t = this.ctx.currentTime + .1; this.i = 0; this.timer = setInterval(() => this.fill(), 120);
+    if (!this.ctx) this.setup(new (window.AudioContext || window.webkitAudioContext)());
+    this.ctx.resume(); this.t = this.ctx.currentTime + .1; this.i = 0; this.timer = setInterval(() => this.fill(this.ctx.currentTime + .4), 120);
   },
   stop() { this.on = false; clearInterval(this.timer); this.el?.pause(); this.ctx?.suspend(); this.draw(); },
   draw() { const b = $('#music'); b.classList.toggle('on', this.on); b.setAttribute('aria-label', this.on ? 'Tắt nhạc' : 'Bật nhạc'); },
-  env(node, vol, len) { const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, this.t); g.gain.exponentialRampToValueAtTime(.0001, this.t + len); node.connect(g).connect(this.out); node.start(this.t); node.stop(this.t + len); },
-  tone(m, type, vol, len) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12); this.env(o, vol, len); return o; },
-  hit(vol, len) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; this.env(s, vol, len); },
-  fill() {
-    const root = [41, 41, 44, 39], bell = [68, 0, 0, 72, 0, 0, 75, 0, 0, 73, 0, 0, 72, 0, 68, 0], step = 60 / 140 / 4;
-    while (this.t < this.ctx.currentTime + .4) {
-      const s = this.i % 32, bar = this.i >> 5, r = root[bar % 4];
-      if (s === 0 || s === 11 || s === 22) { const b = this.tone(r - 5, 'sine', .9, s ? .7 : 1.1); b.frequency.setValueAtTime(180, this.t); b.frequency.exponentialRampToValueAtTime(440 * 2 ** ((r - 12 - 69) / 12), this.t + .07); this.tone(r, 'triangle', .16, .5); }
-      if (s === 16) { this.hit(.4, .19); this.tone(62, 'triangle', .2, .09); }
-      if (s % 2 === 0 || (bar % 2 && s > 26)) this.hit(s % 4 ? .045 : .08, .035);
-      if (bar % 8 > 1 && bell[s % 16]) { this.tone(bell[s % 16] + (bar % 4 === 3 ? -1 : 0), 'sine', .1, .8); this.tone(bell[s % 16] + 12, 'sine', .03, .5); }
-      if (s === 0) [0, 3, 7].forEach(n => this.tone(r + 12 + n, 'triangle', .035, 3));
-      this.t += step; this.i++;
+  setup(c) {
+    this.ctx = c; this.out = c.createGain(); this.out.gain.value = .62; const k = c.createDynamicsCompressor(); this.out.connect(k).connect(c.destination);
+    this.noise = c.createBuffer(1, c.sampleRate * .3, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  },
+  hz: m => 440 * 2 ** ((m - 69) / 12),
+  // Mọi tiếng đều đi qua một bộ lọc: [kiểu, tần số đầu, tần số cuối, độ vang].
+  env(node, at, vol, len, [type, from, to = from, q = 1]) {
+    const g = this.ctx.createGain(), f = this.ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + len * .7);
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .005); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+    node.connect(f).connect(g).connect(this.out); node.start(at); node.stop(at + len + .01);
+  },
+  tone(m, type, at, vol, len, filter) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(this.hz(m), at); this.env(o, at, vol, len, filter); return o; },
+  hit(at, vol, len, filter) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; this.env(s, at, vol, len, filter); },
+  whistle(m, at, len) {
+    const c = this.ctx, o = c.createOscillator(), v = c.createOscillator(), d = c.createGain(), g = c.createGain(), f = this.hz(m);
+    o.frequency.setValueAtTime(f * .94, at); o.frequency.exponentialRampToValueAtTime(f, at + .05); v.frequency.value = 5.8; d.gain.setValueAtTime(0, at); d.gain.linearRampToValueAtTime(f * .012, at + Math.max(.12, len)); v.connect(d).connect(o.frequency);
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.17, at + .03); g.gain.setValueAtTime(.17, at + len * .75); g.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(g).connect(this.out);
+    [o, v].forEach(x => { x.start(at); x.stop(at + len + .01); }); this.hit(at, .02, .06, ['bandpass', f, f, 6]);
+  },
+  // Bốn nhịp một vòng G7, G7, C7, D7 về G7; bốn vòng một lượt, vòng thứ ba nghỉ huýt sáo cho bass và vỗ tay.
+  bass: [0, , , 12, , 0, , 10, , 12, , , 3, 4, , 7],
+  tune: { 0: [79, 3], 3: [83, 3], 6: [86, 4], 10: [88, 2], 12: [86, 4], 18: [83, 2], 20: [82, 1], 21: [83, 2], 24: [79, 5], 32: [84, 3], 35: [88, 3], 38: [91, 4], 42: [88, 2], 44: [84, 4], 48: [86, 2], 50: [84, 2], 52: [81, 2], 54: [78, 2], 56: [83, 2], 58: [81, 2], 60: [79, 4] },
+  fill(until) {
+    const step = 60 / 108 / 4;
+    for (; this.t < until; this.t += step, this.i++) {
+      const s = this.i % 16, bar = (this.i >> 4) % 4, lap = (this.i >> 6) % 4, solo = lap === 2, at = this.t + (s % 2 ? step * .24 : 0), r = [31, 31, 36, s < 8 ? 38 : 31][bar];
+      if ([0, 7, 10].includes(s)) { const k = this.tone(48, 'sine', at, .95, .26, ['lowpass', 900]); k.frequency.exponentialRampToValueAtTime(46, at + .09); }
+      if (s === 4 || s === 12) { this.hit(at, .3, .16, ['highpass', 1400]); [0, .012, .026].forEach(d => this.hit(at + d, .42, d ? .13 : .02, ['bandpass', 1500, 1200, 1.4])); }
+      if (solo && [6, 14, 15].includes(s)) this.hit(at, .32, .1, ['bandpass', 1700, 1400, 1.4]);
+      if (s % 2 === 0 || s === 15) this.hit(at, s % 4 === 2 ? .13 : .07, s % 8 === 6 ? .14 : .04, ['highpass', 7000]);
+      const b = this.bass[s]; if (b !== undefined) { this.tone(r + b, 'sawtooth', at, .5, .24, ['lowpass', 1500, 180, 7]); this.tone(r + b, 'sine', at, .4, .26, ['lowpass', 500]); }
+      if ([2, 6, 9, 14].includes(s)) [16, 22, 26].forEach(n => this.tone(r + 12 + n, 'square', at, solo ? .085 : .055, s === 6 ? .16 : .07, ['bandpass', 900, 2200, 1.6]));
+      const w = !solo && this.tune[bar * 16 + s]; if (w) this.whistle(w[0], at, w[1] * step * .95);
     }
   }
 };

@@ -63,6 +63,10 @@
     <canvas data-view="ban" role="img" aria-label="Góc làm việc 3D: máy tính, bàn phím, chuột, bảng vẽ, bút vẽ, biểu tượng SketchUp, Blender, D5 Render, Photoshop, Illustrator, Canva và các công cụ thiết kế"></canvas>
   </div></section>
 
+  <section class="chan" id="chan" hidden><h2>Trung Tín, bản nháp</h2><div id="nhap3"></div></section>
+
+  <section class="photos" id="photos" hidden><h2 id="phead">Trung Tín, bản chính thức</h2><div id="roll" tabindex="0" aria-label="Ảnh của Tín"></div><a class="btn" id="album" hidden target="_blank" rel="noopener">Góp ảnh chụp chung</a></section>
+
   <section class="date">
     <div class="huge" id="huge" aria-hidden="true"><b>24</b><canvas data-view="date"></canvas></div>
     <div class="info"><h2>Chủ nhật,<br>24 tháng 1</h2><p data-c="time">15:15 - 17:30</p><a class="btn" id="gcal" target="_blank" rel="noopener">Thêm vào Google Calendar</a></div>
@@ -87,10 +91,8 @@
     <div class="end"><p id="best"></p><button class="btn" id="play" type="button">Tung mũ</button><form id="rank" hidden><input id="rname" maxlength="30" placeholder="Tên của bạn" aria-label="Tên để ghi vào bảng điểm"><button class="btn">Ghi điểm</button></form><ol id="top"></ol></div>
   </section>
 
-  <section class="photos" id="photos" hidden><h2 id="phead">Trung Tín, bản chính thức</h2><div id="roll" tabindex="0" aria-label="Ảnh của Tín"></div><a class="btn" id="album" hidden target="_blank" rel="noopener">Góp ảnh chụp chung</a></section>
-
   <section class="book" id="book">
-    <div><h2>Nhắn Tín vài dòng</h2><p>Khen thật lòng nha, chê thì inbox riêng.</p></div>
+    <div><h2>Nhắn Tín vài dòng</h2><p>Chúc gì cũng được, miễn đừng hỏi bao giờ đi làm.</p></div>
     <form id="form" novalidate><label for="who">Tên của bạn</label><input id="who" maxlength="60" autocomplete="name"><label for="msg">Lời chúc</label><textarea id="msg" rows="4" maxlength="400"></textarea><p id="say" role="status"></p><button class="btn" id="send">Gửi lời chúc</button></form>
     <div id="wishes"></div>
   </section>

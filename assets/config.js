@@ -11,9 +11,16 @@ window.THIEP = {
     'Sẽ thật tuyệt vời nếu ngày đặc biệt này có sự góp mặt của tất cả mọi người. Hẹn gặp mọi người tại sân trường nhé! ♡'
   ],
 
-  // Ảnh của Tín: chép ảnh vào thư mục assets rồi ghi tên vào đây, ví dụ
-  // photos: ['assets/tin1.jpg', 'assets/tin2.jpg', 'assets/tin3.jpg']
-  // Để trống thì phần ảnh tự ẩn.
+  // Ảnh đời thường của Tín (mục "bản nháp"): tấm đầu hiện lớn nhất.
+  portraits: [
+    { src: 'assets/tin-1.jpg', name: 'tin_final.jpg', alt: 'Tín đeo kính râm, cầm dù, gác chân tạo dáng giữa công viên' },
+    { src: 'assets/tin-2.jpg', name: 'tin_final_sua_lai.jpg', alt: 'Tín ngồi cầm máy ảnh, nhìn sang bên' },
+    { src: 'assets/tin-3.jpg', name: 'tin_final_chot.jpg', alt: 'Tín đứng trước bức tường lấp lánh, ngước nhìn lên' }
+  ],
+
+  // Ảnh mặc áo tốt nghiệp (mục "bản chính thức"): chép ảnh vào thư mục assets rồi ghi tên vào đây, ví dụ
+  // photos: ['assets/ao-1.jpg', 'assets/ao-2.jpg']
+  // Để trống thì mục này tự ẩn.
   photos: [],
 
   // Sau ngày lễ, thiệp tự đổi thành trang cảm ơn. Ảnh chụp trong ngày lễ để ở đây.
