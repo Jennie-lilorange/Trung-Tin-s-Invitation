@@ -210,7 +210,7 @@ $('#join').onsubmit = e => { e.preventDefault(); answer(true); }; $('#no').oncli
 
 // ---------- Trò chơi tung mũ ----------
 const G = S.game || { h: 0 }, metre = n => n.toFixed(1).replace('.', ',') + ' m'; let vel = 0, combo = 0, peak = 0, record = 0, last = 0;
-try { record = +localStorage.tungMu || 0; } catch { /* trình duyệt chặn */ }
+try { record = +localStorage.kyLucTungMu || 0; } catch { /* trình duyệt chặn */ }
 const showBest = () => { $('#best').textContent = record ? `Kỷ lục của bạn: ${metre(record)}` : ''; }; showBest();
 const tipSay = t => { $('#tip').textContent = t; };
 function fly(ms) {
@@ -219,7 +219,7 @@ function fly(ms) {
 }
 function start() { G.on = true; G.h = 0; G.falling = false; vel = 13; combo = 0; peak = 0; last = performance.now(); $('#game').classList.add('playing'); $('#rank').hidden = true; tipSay('Chờ mũ rơi xuống, canh vòng tròn rồi chạm!'); requestAnimationFrame(fly); }
 function over() {
-  G.on = false; G.h = 0; G.falling = false; $('#game').classList.remove('playing'); $('#high').textContent = metre(peak); const best = peak > record; if (best) { record = peak; try { localStorage.tungMu = peak; } catch { /* trình duyệt chặn */ } }
+  G.on = false; G.h = 0; G.falling = false; $('#game').classList.remove('playing'); $('#high').textContent = metre(peak); const best = peak > record; if (best) { record = peak; try { localStorage.kyLucTungMu = peak; } catch { /* trình duyệt chặn */ } }
   tipSay(best ? 'Kỷ lục mới của bạn!' : `Chạm trúng ${combo} lần. Thử lại nha!`); showBest(); $('#play').textContent = 'Tung lại'; link.then(st => { $('#rank').hidden = !st; }, () => {}); if (best) sparks(innerWidth / 2, innerHeight / 2);
 }
 $('#play').onclick = e => { e.stopPropagation(); start(); };
